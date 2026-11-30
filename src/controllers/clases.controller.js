@@ -83,3 +83,56 @@ export const eliminarClase = async (req, res) => {
     res.status(500).json({ mensaje: "Error al eliminar la clase", error: error.message });
   }
 };
+
+// 6. RESERVAR CLASE (Usuario - Inscribirse)
+export const reservarClase = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { userId } = req.body;
+
+    const clase = await Clase.findById(id);
+    if (!clase) {
+      return res.status(404).json({ mensaje: "Clase no encontrada" });
+    }
+
+    if (clase.inscriptos.includes(userId)) {
+      return res.status(400).json({ mensaje: "Ya estás inscripto en esta clase" });
+    }
+
+    if (clase.inscriptos.length >= clase.cupoMaximo) {
+      return res.status(400).json({ mensaje: "Lo siento, la clase no tiene cupos disponibles" });
+    }
+
+    clase.inscriptos.push(userId);
+    await clase.save();
+
+    res.status(200).json({ mensaje: "¡Reserva realizada con éxito!", clase });
+  } catch (error) {
+    res.status(500).json({ mensaje: "Error al realizar la reserva", error: error.message });
+  }
+};
+
+// 7. CANCELAR RESERVA (Usuario)
+export const cancelarReserva = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { userId } = req.body;
+
+    const clase = await Clase.findById(id);
+    if (!clase) {
+      return res.status(404).json({ mensaje: "Clase no encontrada" });
+    }
+
+    const index = clase.inscriptos.indexOf(userId);
+    if (index === -1) {
+      return res.status(400).json({ mensaje: "No tenías una reserva activa en esta clase" });
+    }
+
+    clase.inscriptos.splice(index, 1);
+    await clase.save();
+
+    res.status(200).json({ mensaje: "Reserva cancelada correctamente", clase });
+  } catch (error) {
+    res.status(500).json({ mensaje: "Error al cancelar la reserva", error: error.message });
+  }
+};
