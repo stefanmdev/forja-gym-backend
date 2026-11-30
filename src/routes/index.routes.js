@@ -1,4 +1,5 @@
 import { Router } from "express";
+import clasesRoutes from "./clases.routes.js";
 
 const router = Router();
 
@@ -9,5 +10,6 @@ router.get("/", (req, res) => {
 
 // Acá se montan los routers de cada recurso a medida que se desarrollen.
 // Ejemplo: router.use("/recurso", recursoRouter);
+router.use("/clases", clasesRoutes);
 
 export default router;
