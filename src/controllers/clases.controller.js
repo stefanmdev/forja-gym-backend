@@ -51,3 +51,19 @@ export const crearClase = async (req, res) => {
     res.status(400).json({ mensaje: "Error al crear la clase", error: error.message });
   }
 };
+
+// 4. ACTUALIZAR UNA CLASE (Admin)
+export const actualizarClase = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const claseActualizada = await Clase.findByIdAndUpdate(id, req.body, { new: true });
+
+    if (!claseActualizada) {
+      return res.status(404).json({ mensaje: "Clase no encontrada para actualizar" });
+    }
+
+    res.status(200).json(claseActualizada);
+  } catch (error) {
+    res.status(400).json({ mensaje: "Error al actualizar la clase", error: error.message });
+  }
+};
