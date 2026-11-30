@@ -7,11 +7,47 @@ export const obtenerClases = async (req, res) => {
     const filtro = {};
 
     if (fecha) filtro.fecha = fecha;
-    if (servicio) filtro.nombre = new RegExp(servicio, "i"); // Búsqueda flexible
+    if (servicio) filtro.nombre = new RegExp(servicio, "i");
 
-    const clases = await Clase.find(filtro).populate("inscriptos", "nombre email");
+    const clases = await Clase.find(filtro);
     res.status(200).json(clases);
   } catch (error) {
     res.status(500).json({ mensaje: "Error al obtener las clases", error: error.message });
+  }
+};
+
+// 2. OBTENER UNA CLASE POR ID
+export const obtenerClasePorId = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const clase = await Clase.findById(id);
+
+    if (!clase) {
+      return res.status(404).json({ mensaje: "Clase no encontrada" });
+    }
+
+    res.status(200).json(clase);
+  } catch (error) {
+    res.status(500).json({ mensaje: "Error al obtener la clase", error: error.message });
+  }
+};
+
+// 3. CREAR UNA NUEVA CLASE (Admin)
+export const crearClase = async (req, res) => {
+  try {
+    const { nombre, profesor, fecha, horario, cupoMaximo } = req.body;
+
+    const nuevaClase = new Clase({
+      nombre,
+      profesor,
+      fecha,
+      horario,
+      cupoMaximo: cupoMaximo || 20,
+    });
+
+    const claseGuardada = await nuevaClase.save();
+    res.status(201).json(claseGuardada);
+  } catch (error) {
+    res.status(400).json({ mensaje: "Error al crear la clase", error: error.message });
   }
 };
