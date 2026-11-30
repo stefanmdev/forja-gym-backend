@@ -67,3 +67,19 @@ export const actualizarClase = async (req, res) => {
     res.status(400).json({ mensaje: "Error al actualizar la clase", error: error.message });
   }
 };
+
+// 5. ELIMINAR UNA CLASE (Admin)
+export const eliminarClase = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const claseEliminada = await Clase.findByIdAndDelete(id);
+
+    if (!claseEliminada) {
+      return res.status(404).json({ mensaje: "Clase no encontrada para eliminar" });
+    }
+
+    res.status(200).json({ mensaje: "Clase eliminada correctamente" });
+  } catch (error) {
+    res.status(500).json({ mensaje: "Error al eliminar la clase", error: error.message });
+  }
+};
