@@ -10,7 +10,6 @@ import { reglasServicio, validarID } from "../middleware/validarServicio.js";
 
 const router = Router();
 
-// TODO: Cuando se integre auth (autenticador, esAdmin), proteger POST, PUT y DELETE.
 router
   .route("/")
   .post(reglasServicio, crearServicio)

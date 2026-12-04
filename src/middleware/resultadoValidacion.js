@@ -1,6 +1,6 @@
 import { validationResult } from "express-validator";
 
-// Se usa al final de cada array de validaciones
+
 const resultadoValidacion = (req, res, next) => {
   const errores = validationResult(req);
   if (!errores.isEmpty()) {
