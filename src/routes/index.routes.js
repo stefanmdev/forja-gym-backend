@@ -1,4 +1,5 @@
 import { Router } from "express";
+import authRouter from "./auth.routes.js";
 
 const router = Router();
 
@@ -8,6 +9,7 @@ router.get("/", (req, res) => {
 });
 
 // Acá se montan los routers de cada recurso a medida que se desarrollen.
-// Ejemplo: router.use("/recurso", recursoRouter);
+// http://localhost:3000/api/auth
+router.use("/auth", authRouter);
 
 export default router;
