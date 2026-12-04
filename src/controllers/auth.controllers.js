@@ -1,4 +1,13 @@
+import { randomInt } from "node:crypto";
 import Usuario from "../models/usuario.js";
+import { enviarCodigoVerificacion } from "../utils/correoVerificacion.js";
+
+// Minutos de validez del código de verificación
+const MINUTOS_CODIGO = 15;
+
+// Genera un código de 6 dígitos con una función segura de Node.js.
+// randomInt no incluye el máximo: devuelve un número de 100000 a 999999.
+const generarCodigo = () => randomInt(100000, 1000000).toString();
 
 export const registrarUsuario = async (req, res) => {
   try {
@@ -11,6 +20,9 @@ export const registrarUsuario = async (req, res) => {
       return res.status(409).json({ mensaje: "El email ya está registrado" });
     }
 
+    // El código se guarda junto con su vencimiento y la fecha de envío
+    // (que después sirve para esperar 60 segundos antes de pedir otro).
+    const codigo = generarCodigo();
     const nuevoUsuario = await Usuario.create({
       nombre,
       apellido,
@@ -18,11 +30,31 @@ export const registrarUsuario = async (req, res) => {
       telefono,
       plan,
       password,
+      codigoVerificacion: codigo,
+      codigoVence: new Date(Date.now() + MINUTOS_CODIGO * 60 * 1000),
+      codigoEnviadoEn: new Date(),
     });
+
+    // Si el correo falla, la cuenta ya está creada: se avisa y el usuario
+    // puede pedir un código nuevo. En el log nunca se muestra el código.
+    try {
+      await enviarCodigoVerificacion({
+        nombre: nuevoUsuario.nombre,
+        email: nuevoUsuario.email,
+        codigo,
+        minutos: MINUTOS_CODIGO,
+      });
+    } catch (error) {
+      console.error("No se pudo enviar el código de verificación:", error.message);
+      return res.status(201).json({
+        mensaje: "Tu cuenta se creó, pero no pudimos enviar el código de verificación. Pedí uno nuevo en un minuto.",
+        usuario: nuevoUsuario,
+      });
+    }
 
     // El modelo quita la contraseña al convertir el usuario a JSON
     res.status(201).json({
-      mensaje: "Usuario registrado correctamente",
+      mensaje: `Usuario registrado. Te enviamos un código de verificación a tu correo, que vence en ${MINUTOS_CODIGO} minutos.`,
       usuario: nuevoUsuario,
     });
   } catch (error) {
