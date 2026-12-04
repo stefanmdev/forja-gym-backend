@@ -1,9 +1,7 @@
 import Servicio, { IMAGEN_POR_DEFECTO } from "../models/servicio.js";
-import {
-  cloudinaryConfigurado,
-  eliminarImagenCloudinary,
-  subirImagenCloudinary,
-} from "../config/cloudinary.js";
+import subirImagenACloudinary, {
+  eliminarImagenDeCloudinary,
+} from "../utils/subirImagen.js";
 
 const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -19,15 +17,7 @@ const buscarServicioPorNombre = (nombre, idExcluido = null) => {
 
 const procesarImagenSubida = async (req) => {
   if (req.file) {
-    if (!cloudinaryConfigurado()) {
-      const error = new Error("Cloudinary no está configurado en el servidor");
-      error.statusCode = 500;
-      throw error;
-    }
-    const resultado = await subirImagenCloudinary(
-      req.file.buffer,
-      "forja-gym/servicios"
-    );
+    const resultado = await subirImagenACloudinary(req.file.buffer);
     return {
       imagen: resultado.secure_url,
       imagenPublicId: resultado.public_id,
@@ -77,7 +67,7 @@ export const crearServicio = async (req, res) => {
       servicio: nuevoServicio,
     });
   } catch (error) {
-    await eliminarImagenCloudinary(publicIdNuevo);
+    await eliminarImagenDeCloudinary(publicIdNuevo);
 
     if (error.code === 11000) {
       return res
@@ -88,7 +78,9 @@ export const crearServicio = async (req, res) => {
       return res.status(error.statusCode).json({ mensaje: error.message });
     }
     console.error(error);
-    res.status(500).json({ mensaje: "Error al crear el servicio" });
+    res
+      .status(500)
+      .json({ mensaje: "Ocurrió un error al intentar crear un servicio" });
   }
 };
 
@@ -98,6 +90,7 @@ export const listarServicios = async (req, res) => {
 
     const paginaActual = Math.max(1, Number.parseInt(pagina, 10) || 1);
     const limiteNum = Math.min(100, Math.max(1, Number.parseInt(limite, 10) || 10));
+    const skip = (paginaActual - 1) * limiteNum;
 
     const filtro = {};
 
@@ -110,29 +103,26 @@ export const listarServicios = async (req, res) => {
       filtro.$or = [{ nombre: regexTermino }, { descripcion: regexTermino }];
     }
 
-    const [cantidadServicios, servicios] = await Promise.all([
+    const [servicios, cantidadServicios] = await Promise.all([
+      Servicio.find(filtro).sort({ createdAt: -1 }).skip(skip).limit(limiteNum),
       Servicio.countDocuments(filtro),
-      Servicio.find(filtro)
-        .sort({ createdAt: -1 })
-        .skip((paginaActual - 1) * limiteNum)
-        .limit(limiteNum),
     ]);
 
-    const totalPaginas = Math.ceil(cantidadServicios / limiteNum);
-
     res.status(200).json({
+      servicios,
       cantidadServicios,
       paginaActual,
-      totalPaginas,
-      servicios,
+      totalPaginas: Math.ceil(cantidadServicios / limiteNum),
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ mensaje: "Error al obtener los servicios" });
+    res
+      .status(500)
+      .json({ mensaje: "Ocurrió un error al intentar listar los servicios" });
   }
 };
 
-export const obtenerServicioPorId = async (req, res) => {
+export const servicioBuscado = async (req, res) => {
   try {
     const servicio = await Servicio.findById(req.params.id);
     if (!servicio) {
@@ -141,7 +131,29 @@ export const obtenerServicioPorId = async (req, res) => {
     res.status(200).json(servicio);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ mensaje: "Error al buscar el servicio" });
+    res
+      .status(500)
+      .json({ mensaje: "Ocurrió un error al intentar buscar un servicio" });
+  }
+};
+
+export const borrarServicio = async (req, res) => {
+  try {
+    const servicioBorrado = await Servicio.findByIdAndDelete(req.params.id);
+    if (!servicioBorrado) {
+      return res
+        .status(404)
+        .json({ mensaje: "No se encontró el servicio para borrar" });
+    }
+
+    await eliminarImagenDeCloudinary(servicioBorrado.imagenPublicId);
+
+    res.status(200).json({ mensaje: "El servicio fue borrado correctamente" });
+  } catch (error) {
+    console.error(error);
+    res
+      .status(500)
+      .json({ mensaje: "Ocurrió un error al intentar borrar un servicio" });
   }
 };
 
@@ -151,7 +163,7 @@ export const editarServicio = async (req, res) => {
   try {
     const servicioActual = await Servicio.findById(req.params.id);
     if (!servicioActual) {
-      return res.status(404).json({ mensaje: "Servicio no encontrado" });
+      return res.status(404).json({ mensaje: "El servicio no fue encontrado" });
     }
 
     const { nombre, descripcion, visibleEnHome } = req.body;
@@ -185,7 +197,7 @@ export const editarServicio = async (req, res) => {
       }
     }
 
-    const servicioActualizado = await Servicio.findByIdAndUpdate(
+    const servicioEditado = await Servicio.findByIdAndUpdate(
       req.params.id,
       datosActualizados,
       { new: true, runValidators: true }
@@ -196,15 +208,15 @@ export const editarServicio = async (req, res) => {
       servicioActual.imagenPublicId &&
       servicioActual.imagenPublicId !== datosImagen.imagenPublicId
     ) {
-      await eliminarImagenCloudinary(servicioActual.imagenPublicId);
+      await eliminarImagenDeCloudinary(servicioActual.imagenPublicId);
     }
 
     res.status(200).json({
       mensaje: "Servicio actualizado correctamente",
-      servicio: servicioActualizado,
+      servicio: servicioEditado,
     });
   } catch (error) {
-    await eliminarImagenCloudinary(publicIdNuevo);
+    await eliminarImagenDeCloudinary(publicIdNuevo);
 
     if (error.code === 11000) {
       return res
@@ -215,22 +227,8 @@ export const editarServicio = async (req, res) => {
       return res.status(error.statusCode).json({ mensaje: error.message });
     }
     console.error(error);
-    res.status(500).json({ mensaje: "Error al editar el servicio" });
-  }
-};
-
-export const borrarServicio = async (req, res) => {
-  try {
-    const servicioEliminado = await Servicio.findByIdAndDelete(req.params.id);
-    if (!servicioEliminado) {
-      return res.status(404).json({ mensaje: "Servicio no encontrado" });
-    }
-
-    await eliminarImagenCloudinary(servicioEliminado.imagenPublicId);
-
-    res.status(200).json({ mensaje: "Servicio eliminado correctamente" });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ mensaje: "Error al eliminar el servicio" });
+    res
+      .status(500)
+      .json({ mensaje: "Ocurrió un error al intentar editar un servicio" });
   }
 };

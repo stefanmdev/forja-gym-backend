@@ -4,26 +4,29 @@ import {
   crearServicio,
   editarServicio,
   listarServicios,
-  obtenerServicioPorId,
+  servicioBuscado,
 } from "../controllers/servicios.controllers.js";
-import subirImagen from "../middleware/subirImagen.js";
+import { reglasServicio, validarID } from "../middleware/validarServicio.js";
 import {
-  validacionIdServicio,
-  validacionServicio,
-} from "../middleware/validacionServicio.js";
+  manejarErroresMulter,
+  subirImagen,
+} from "../middleware/multer.js";
 
 const router = Router();
 
-// TODO: Cuando se integre el login con JWT, proteger POST, PUT y DELETE con verificarJWT y esAdmin.
+// TODO: Cuando se integre auth (autenticador, esAdmin), proteger POST, PUT y DELETE.
 router
   .route("/")
-  .get(listarServicios)
-  .post(subirImagen, validacionServicio, crearServicio);
+  .post([subirImagen, manejarErroresMulter, reglasServicio], crearServicio)
+  .get(listarServicios);
 
 router
   .route("/:id")
-  .get(validacionIdServicio, obtenerServicioPorId)
-  .put(validacionIdServicio, subirImagen, validacionServicio, editarServicio)
-  .delete(validacionIdServicio, borrarServicio);
+  .get(validarID, servicioBuscado)
+  .delete([validarID], borrarServicio)
+  .put(
+    [validarID, subirImagen, manejarErroresMulter, reglasServicio],
+    editarServicio
+  );
 
 export default router;

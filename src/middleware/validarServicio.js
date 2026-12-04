@@ -1,7 +1,7 @@
 import { body, param } from "express-validator";
 import resultadoValidacion from "./resultadoValidacion.js";
 
-export const validacionServicio = [
+export const reglasServicio = [
   body("nombre")
     .isString()
     .withMessage("El nombre del servicio es obligatorio")
@@ -22,6 +22,7 @@ export const validacionServicio = [
     .bail()
     .isLength({ min: 10, max: 500 })
     .withMessage("La descripción debe tener entre 10 y 500 caracteres"),
+  // La imagen puede llegar como archivo (req.file) o como URL opcional en el body
   body("imagen")
     .optional({ values: "falsy" })
     .isString()
@@ -38,9 +39,9 @@ export const validacionServicio = [
   resultadoValidacion,
 ];
 
-export const validacionIdServicio = [
+export const validarID = [
   param("id")
     .isMongoId()
-    .withMessage("El ID del servicio no tiene un formato válido"),
+    .withMessage("El ID enviado no tiene el formato esperado"),
   resultadoValidacion,
 ];
