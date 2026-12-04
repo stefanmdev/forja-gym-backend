@@ -1,7 +1,4 @@
-import Servicio, { IMAGEN_POR_DEFECTO } from "../models/servicio.js";
-import subirImagenACloudinary, {
-  eliminarImagenDeCloudinary,
-} from "../utils/subirImagen.js";
+import Servicio from "../models/servicio.js";
 
 const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -15,32 +12,9 @@ const buscarServicioPorNombre = (nombre, idExcluido = null) => {
   return Servicio.findOne(filtro);
 };
 
-const procesarImagenSubida = async (req) => {
-  if (req.file) {
-    const resultado = await subirImagenACloudinary(req.file.buffer);
-    return {
-      imagen: resultado.secure_url,
-      imagenPublicId: resultado.public_id,
-      subidaNueva: true,
-    };
-  }
-
-  if (typeof req.body.imagen === "string" && req.body.imagen.trim()) {
-    return {
-      imagen: req.body.imagen.trim(),
-      imagenPublicId: null,
-      subidaNueva: false,
-    };
-  }
-
-  return null;
-};
-
 export const crearServicio = async (req, res) => {
-  let publicIdNuevo = null;
-
   try {
-    const { nombre, descripcion, visibleEnHome } = req.body;
+    const { nombre, descripcion, imagen, visibleEnHome } = req.body;
 
     const servicioExistente = await buscarServicioPorNombre(nombre);
     if (servicioExistente) {
@@ -49,16 +23,10 @@ export const crearServicio = async (req, res) => {
         .json({ mensaje: "Ya existe un servicio con ese nombre" });
     }
 
-    const datosImagen = await procesarImagenSubida(req);
-    if (datosImagen?.subidaNueva) {
-      publicIdNuevo = datosImagen.imagenPublicId;
-    }
-
     const nuevoServicio = await Servicio.create({
       nombre,
       descripcion,
-      imagen: datosImagen?.imagen ?? IMAGEN_POR_DEFECTO,
-      imagenPublicId: datosImagen?.imagenPublicId ?? null,
+      imagen,
       ...(visibleEnHome !== undefined ? { visibleEnHome } : {}),
     });
 
@@ -67,15 +35,10 @@ export const crearServicio = async (req, res) => {
       servicio: nuevoServicio,
     });
   } catch (error) {
-    await eliminarImagenDeCloudinary(publicIdNuevo);
-
     if (error.code === 11000) {
       return res
         .status(409)
         .json({ mensaje: "Ya existe un servicio con ese nombre" });
-    }
-    if (error.statusCode) {
-      return res.status(error.statusCode).json({ mensaje: error.message });
     }
     console.error(error);
     res
@@ -145,9 +108,6 @@ export const borrarServicio = async (req, res) => {
         .status(404)
         .json({ mensaje: "No se encontró el servicio para borrar" });
     }
-
-    await eliminarImagenDeCloudinary(servicioBorrado.imagenPublicId);
-
     res.status(200).json({ mensaje: "El servicio fue borrado correctamente" });
   } catch (error) {
     console.error(error);
@@ -158,15 +118,13 @@ export const borrarServicio = async (req, res) => {
 };
 
 export const editarServicio = async (req, res) => {
-  let publicIdNuevo = null;
-
   try {
+    const { nombre, descripcion, imagen, visibleEnHome } = req.body;
+
     const servicioActual = await Servicio.findById(req.params.id);
     if (!servicioActual) {
       return res.status(404).json({ mensaje: "El servicio no fue encontrado" });
     }
-
-    const { nombre, descripcion, visibleEnHome } = req.body;
 
     const duplicado = await buscarServicioPorNombre(nombre, req.params.id);
     if (duplicado) {
@@ -178,24 +136,9 @@ export const editarServicio = async (req, res) => {
     const datosActualizados = {
       nombre,
       descripcion,
+      imagen,
+      ...(visibleEnHome !== undefined ? { visibleEnHome } : {}),
     };
-
-    if (visibleEnHome !== undefined) {
-      datosActualizados.visibleEnHome = visibleEnHome;
-    }
-
-    const datosImagen = await procesarImagenSubida(req);
-    const imagenCambio =
-      datosImagen &&
-      (datosImagen.subidaNueva || datosImagen.imagen !== servicioActual.imagen);
-
-    if (imagenCambio) {
-      datosActualizados.imagen = datosImagen.imagen;
-      datosActualizados.imagenPublicId = datosImagen.imagenPublicId;
-      if (datosImagen.subidaNueva) {
-        publicIdNuevo = datosImagen.imagenPublicId;
-      }
-    }
 
     const servicioEditado = await Servicio.findByIdAndUpdate(
       req.params.id,
@@ -203,28 +146,15 @@ export const editarServicio = async (req, res) => {
       { new: true, runValidators: true }
     );
 
-    if (
-      imagenCambio &&
-      servicioActual.imagenPublicId &&
-      servicioActual.imagenPublicId !== datosImagen.imagenPublicId
-    ) {
-      await eliminarImagenDeCloudinary(servicioActual.imagenPublicId);
-    }
-
     res.status(200).json({
       mensaje: "Servicio actualizado correctamente",
       servicio: servicioEditado,
     });
   } catch (error) {
-    await eliminarImagenDeCloudinary(publicIdNuevo);
-
     if (error.code === 11000) {
       return res
         .status(409)
         .json({ mensaje: "Ya existe otro servicio con ese nombre" });
-    }
-    if (error.statusCode) {
-      return res.status(error.statusCode).json({ mensaje: error.message });
     }
     console.error(error);
     res

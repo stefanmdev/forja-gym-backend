@@ -1,8 +1,5 @@
 import mongoose, { Schema } from "mongoose";
 
-export const IMAGEN_POR_DEFECTO =
-  "https://images.pexels.com/photos/1552242/pexels-photo-1552242.jpeg?auto=compress&cs=tinysrgb&w=800";
-
 const servicioSchema = new Schema(
   {
     nombre: {
@@ -22,12 +19,8 @@ const servicioSchema = new Schema(
     },
     imagen: {
       type: String,
+      required: [true, "La URL de la imagen es obligatoria"],
       trim: true,
-      default: IMAGEN_POR_DEFECTO,
-    },
-    imagenPublicId: {
-      type: String,
-      default: null,
     },
     visibleEnHome: {
       type: Boolean,
@@ -37,8 +30,7 @@ const servicioSchema = new Schema(
   {
     timestamps: true,
     toJSON: {
-      transform: (documento, servicio) => {
-        delete servicio.imagenPublicId;
+      transform: (_documento, servicio) => {
         delete servicio.__v;
         return servicio;
       },

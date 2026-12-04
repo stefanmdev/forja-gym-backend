@@ -22,13 +22,14 @@ export const reglasServicio = [
     .bail()
     .isLength({ min: 10, max: 500 })
     .withMessage("La descripción debe tener entre 10 y 500 caracteres"),
-  // La imagen puede llegar como archivo (req.file) o como URL opcional en el body
   body("imagen")
-    .optional({ values: "falsy" })
     .isString()
-    .withMessage("La imagen debe ser una URL válida")
+    .withMessage("La imagen del servicio es obligatoria")
     .bail()
     .trim()
+    .notEmpty()
+    .withMessage("La imagen del servicio es obligatoria")
+    .bail()
     .isURL()
     .withMessage("La imagen debe ser una URL válida"),
   body("visibleEnHome")
