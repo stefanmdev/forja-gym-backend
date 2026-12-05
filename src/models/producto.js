@@ -1,5 +1,11 @@
 import mongoose, { Schema } from "mongoose";
 
+export const CATEGORIAS_PRODUCTO = [
+  "Suplementos",
+  "Equipamiento",
+  "Accesorios",
+];
+
 const productoSchema = new Schema(
   {
     nombre: {
@@ -31,7 +37,10 @@ const productoSchema = new Schema(
     categoria: {
       type: String,
       required: [true, "La categoría del producto es obligatoria"],
-      trim: true,
+      enum: {
+        values: CATEGORIAS_PRODUCTO,
+        message: "La categoría no es válida",
+      },
     },
     imagen: {
       type: String,
@@ -41,6 +50,10 @@ const productoSchema = new Schema(
     destacado: {
       type: Boolean,
       default: false,
+    },
+    activo: {
+      type: Boolean,
+      default: true,
     },
   },
   {

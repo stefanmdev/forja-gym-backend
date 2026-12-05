@@ -1,5 +1,6 @@
 import { body, param } from "express-validator";
 import resultadoValidacion from "./resultadoValidacion.js";
+import { CATEGORIAS_PRODUCTO } from "../models/producto.js";
 
 export const reglasProducto = [
   body("nombre")
@@ -26,21 +27,21 @@ export const reglasProducto = [
     .notEmpty()
     .withMessage("El precio del producto es obligatorio")
     .bail()
-    .isFloat({ min: 0 })
-    .withMessage("El precio debe ser un número mayor o igual a 0")
+    .isFloat({ gt: 0, max: 10000000 })
+    .withMessage("El precio debe ser mayor a 0 y menor o igual a 10000000")
     .toFloat(),
   body("stock")
     .optional()
-    .isFloat({ min: 0 })
-    .withMessage("El stock debe ser un número mayor o igual a 0")
-    .toFloat(),
+    .isInt({ min: 0 })
+    .withMessage("El stock debe ser un número entero mayor o igual a 0")
+    .toInt(),
   body("categoria")
     .isString()
     .withMessage("La categoría del producto es obligatoria")
     .bail()
     .trim()
-    .notEmpty()
-    .withMessage("La categoría del producto es obligatoria"),
+    .isIn(CATEGORIAS_PRODUCTO)
+    .withMessage("La categoría debe ser Suplementos, Equipamiento o Accesorios"),
   body("imagen")
     .isString()
     .withMessage("La imagen del producto es obligatoria")
@@ -49,12 +50,17 @@ export const reglasProducto = [
     .notEmpty()
     .withMessage("La imagen del producto es obligatoria")
     .bail()
-    .isURL()
+    .isURL({ protocols: ["https"], require_protocol: true })
     .withMessage("La imagen debe ser una URL válida"),
   body("destacado")
     .optional()
     .isBoolean()
     .withMessage("El campo destacado debe ser booleano (true o false)")
+    .toBoolean(),
+  body("activo")
+    .optional()
+    .isBoolean()
+    .withMessage("El campo activo debe ser booleano (true o false)")
     .toBoolean(),
   resultadoValidacion,
 ];

@@ -1,4 +1,4 @@
-import Producto from "../models/producto.js";
+import Producto, { CATEGORIAS_PRODUCTO } from "../models/producto.js";
 
 const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -22,6 +22,7 @@ export const crearProducto = async (req, res) => {
       categoria,
       imagen,
       destacado,
+      activo,
     } = req.body;
 
     const productoExistente = await buscarProductoPorNombre(nombre);
@@ -39,6 +40,7 @@ export const crearProducto = async (req, res) => {
       categoria,
       imagen,
       ...(destacado !== undefined ? { destacado } : {}),
+      ...(activo !== undefined ? { activo } : {}),
     });
 
     res.status(201).json({
@@ -60,7 +62,7 @@ export const crearProducto = async (req, res) => {
 
 export const listarProductos = async (req, res) => {
   try {
-    const { termino, pagina = "1", limite = "10", destacado } = req.query;
+    const { termino, categoria, pagina = "1", limite = "10", destacado, activo } = req.query;
 
     const paginaActual = Math.max(1, Number.parseInt(pagina, 10) || 1);
     const limiteNum = Math.min(
@@ -73,6 +75,14 @@ export const listarProductos = async (req, res) => {
 
     if (destacado === "true" || destacado === "false") {
       filtro.destacado = destacado === "true";
+    }
+
+    if (activo === "true" || activo === "false") {
+      filtro.activo = activo === "true";
+    }
+
+    if (CATEGORIAS_PRODUCTO.includes(categoria)) {
+      filtro.categoria = categoria;
     }
 
     if (typeof termino === "string" && termino.trim()) {
@@ -124,6 +134,7 @@ export const editarProducto = async (req, res) => {
       categoria,
       imagen,
       destacado,
+      activo,
     } = req.body;
 
     const productoActual = await Producto.findById(req.params.id);
@@ -146,12 +157,13 @@ export const editarProducto = async (req, res) => {
       categoria,
       imagen,
       ...(destacado !== undefined ? { destacado } : {}),
+      ...(activo !== undefined ? { activo } : {}),
     };
 
     const productoEditado = await Producto.findByIdAndUpdate(
       req.params.id,
       datosActualizados,
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     );
 
     res.status(200).json({
