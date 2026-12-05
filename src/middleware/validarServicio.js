@@ -30,7 +30,7 @@ export const reglasServicio = [
     .notEmpty()
     .withMessage("La imagen del servicio es obligatoria")
     .bail()
-    .isURL()
+    .isURL({ protocols: ["https"], require_protocol: true })
     .withMessage("La imagen debe ser una URL válida"),
   body("visibleEnHome")
     .optional()

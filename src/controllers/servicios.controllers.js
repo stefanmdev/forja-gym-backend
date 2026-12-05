@@ -143,7 +143,7 @@ export const editarServicio = async (req, res) => {
     const servicioEditado = await Servicio.findByIdAndUpdate(
       req.params.id,
       datosActualizados,
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     res.status(200).json({
