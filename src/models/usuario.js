@@ -58,14 +58,51 @@ const usuarioSchema = new Schema(
       enum: ["usuario", "admin"],
       default: "usuario",
     },
+    // --- Verificación del correo ---
+    // Indica si el usuario ya confirmó su email con el código.
+    // Sin verificar, no puede iniciar sesión.
+    verificado: {
+      type: Boolean,
+      default: false,
+    },
+    // Datos temporales del código. Llevan select: false, como la contraseña,
+    // y se borran cuando la cuenta se verifica.
+    // Código de 6 dígitos que se envía por correo.
+    codigoVerificacion: {
+      type: String,
+      select: false,
+    },
+    // Fecha y hora en que vence el código (15 minutos después del envío).
+    codigoVence: {
+      type: Date,
+      select: false,
+    },
+    // Fecha y hora del último envío: se usa para esperar 60 segundos
+    // antes de permitir pedir otro código.
+    codigoEnviadoEn: {
+      type: Date,
+      select: false,
+    },
+    // Intentos incorrectos con el código actual (máximo 5).
+    // Vuelve a 0 cuando se genera un código nuevo o se verifica la cuenta.
+    intentosVerificacion: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
   },
   {
     timestamps: true,
-    // Al convertir el usuario a JSON (por ejemplo, en res.json) se quita la
-    // contraseña, aunque el documento la tenga cargada (como después de create).
+    // Al convertir el usuario a JSON (por ejemplo, en res.json) se quitan la
+    // contraseña y los datos del código de verificación, aunque el documento
+    // los tenga cargados (como después de create).
     toJSON: {
       transform: (documento, usuario) => {
         delete usuario.password;
+        delete usuario.codigoVerificacion;
+        delete usuario.codigoVence;
+        delete usuario.codigoEnviadoEn;
+        delete usuario.intentosVerificacion;
         return usuario;
       },
     },
