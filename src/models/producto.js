@@ -26,12 +26,20 @@ const productoSchema = new Schema(
     precio: {
       type: Number,
       required: [true, "El precio del producto es obligatorio"],
-      min: [0, "El precio no puede ser negativo"],
+      validate: {
+        validator: (valor) => Number.isFinite(valor) && valor > 0,
+        message: "El precio debe ser un número mayor a 0",
+      },
+      max: [10000000, "El precio no puede superar los 10000000"],
     },
     stock: {
       type: Number,
       required: [true, "El stock del producto es obligatorio"],
       min: [0, "El stock no puede ser negativo"],
+      validate: {
+        validator: Number.isInteger,
+        message: "El stock debe ser un número entero",
+      },
       default: 0,
     },
     categoria: {
