@@ -68,3 +68,16 @@ export const validacionRegistro = [
     .withMessage("La contraseña debe tener entre 8 y 64 caracteres, con al menos una letra y un número"),
   resultadoValidacion,
 ];
+
+export const validacionVerificar = [
+  body("email").isString().withMessage("El email es obligatorio").bail().trim().isEmail().withMessage("El email no tiene un formato válido").toLowerCase(),
+  // El código llega como texto, igual que se guarda en la base
+  body("codigo")
+    .isString()
+    .withMessage("El código es obligatorio")
+    .bail()
+    .trim()
+    .matches(/^\d{6}$/)
+    .withMessage("El código debe tener 6 dígitos"),
+  resultadoValidacion,
+];

@@ -67,3 +67,45 @@ export const registrarUsuario = async (req, res) => {
     res.status(500).json({ mensaje: "Error al registrar el usuario" });
   }
 };
+
+export const verificarCorreo = async (req, res) => {
+  try {
+    const { email, codigo } = req.body;
+
+    // 1- Buscar al usuario. Los datos del código tienen select: false,
+    // así que se piden explícitamente.
+    const usuario = await Usuario.findOne({ email }).select("+codigoVerificacion +codigoVence");
+
+    // Si el email no existe se responde lo mismo que con un código incorrecto,
+    // para no revelar qué emails están registrados.
+    if (!usuario) {
+      return res.status(400).json({ mensaje: "El email o el código no son correctos" });
+    }
+
+    // 2- Comprobar que la cuenta todavía no esté verificada
+    if (usuario.verificado) {
+      return res.status(400).json({ mensaje: "Esta cuenta ya fue verificada. Ya podés iniciar sesión" });
+    }
+
+    // 3- Comprobar que el código siga vigente
+    if (!usuario.codigoVence || usuario.codigoVence < new Date()) {
+      return res.status(400).json({ mensaje: "El código venció. Pedí uno nuevo" });
+    }
+
+    // 4- Comprobar que el código sea el que se envió por correo
+    if (usuario.codigoVerificacion !== codigo) {
+      return res.status(400).json({ mensaje: "El email o el código no son correctos" });
+    }
+
+    // 5- Verificar la cuenta y borrar los datos temporales del código
+    await Usuario.findByIdAndUpdate(usuario._id, {
+      $set: { verificado: true },
+      $unset: { codigoVerificacion: 1, codigoVence: 1, codigoEnviadoEn: 1 },
+    });
+
+    res.status(200).json({ mensaje: "Tu correo fue verificado. Ya podés iniciar sesión" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: "Error al verificar el correo" });
+  }
+};
