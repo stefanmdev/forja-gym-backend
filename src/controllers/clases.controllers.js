@@ -1,4 +1,9 @@
+import mongoose from "mongoose";
 import Clase from "../models/clase.js";
+import Servicio from "../models/servicio.js";
+
+const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const formatoFecha = /^\d{4}-\d{2}-\d{2}$/;
 
 export const crearClase = async (req, res) => {
   try {
@@ -28,11 +33,63 @@ export const crearClase = async (req, res) => {
 
 export const listarClases = async (req, res) => {
   try {
-    const clases = await Clase.find()
-      .populate("servicio", "nombre")
-      .sort({ fecha: 1, horario: 1 });
+    const {
+      termino,
+      servicio,
+      fecha,
+      desde,
+      pagina = "1",
+      limite = "10",
+    } = req.query;
 
-    res.status(200).json(clases);
+    const paginaActual = Math.max(1, Number.parseInt(pagina, 10) || 1);
+    const limiteNum = Math.min(
+      100,
+      Math.max(1, Number.parseInt(limite, 10) || 10),
+    );
+    const skip = (paginaActual - 1) * limiteNum;
+
+    const filtro = {};
+
+    // fecha: las clases de un día (reservas y dashboard).
+    // desde: las clases a partir de un día (administración).
+    if (typeof fecha === "string" && formatoFecha.test(fecha)) {
+      filtro.fecha = fecha;
+    } else if (typeof desde === "string" && formatoFecha.test(desde)) {
+      filtro.fecha = { $gte: desde };
+    }
+
+    if (typeof servicio === "string" && mongoose.isObjectIdOrHexString(servicio)) {
+      filtro.servicio = servicio;
+    }
+
+    // termino: busca por el nombre del servicio o por el profesor
+    if (typeof termino === "string" && termino.trim()) {
+      const regexTermino = new RegExp(escaparRegex(termino.trim()), "i");
+      const idsServicios = await Servicio.distinct("_id", {
+        nombre: regexTermino,
+      });
+      filtro.$or = [
+        { profesor: regexTermino },
+        { servicio: { $in: idsServicios } },
+      ];
+    }
+
+    const [clases, cantidadClases] = await Promise.all([
+      Clase.find(filtro)
+        .populate("servicio", "nombre")
+        .sort({ fecha: 1, horario: 1 })
+        .skip(skip)
+        .limit(limiteNum),
+      Clase.countDocuments(filtro),
+    ]);
+
+    res.status(200).json({
+      clases,
+      cantidadClases,
+      paginaActual,
+      totalPaginas: Math.ceil(cantidadClases / limiteNum),
+    });
   } catch (error) {
     console.error(error);
     res
