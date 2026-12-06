@@ -6,16 +6,17 @@ import {
   actualizarClase,
   eliminarClase,
 } from "../controllers/clases.controller.js";
+import { reglasClase, validarID } from "../middleware/validarClase.js";
 
 const router = Router();
 
 // Rutas públicas
 router.get("/", obtenerClases);
-router.get("/:id", obtenerClasePorId);
+router.get("/:id", validarID, obtenerClasePorId);
 
 // Rutas de administración (CRUD)
-router.post("/", crearClase);
-router.put("/:id", actualizarClase);
-router.delete("/:id", eliminarClase);
+router.post("/", reglasClase, crearClase);
+router.put("/:id", [...validarID, ...reglasClase], actualizarClase);
+router.delete("/:id", validarID, eliminarClase);
 
 export default router;
