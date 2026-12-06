@@ -1,4 +1,4 @@
-import Clase from "../models/clase.model.js";
+import Clase from "../models/clase.js";
 
 // 1. OBTENER TODAS LAS CLASES (con filtros opcionales por fecha o servicio)
 export const obtenerClases = async (req, res) => {
@@ -7,9 +7,9 @@ export const obtenerClases = async (req, res) => {
     const filtro = {};
 
     if (fecha) filtro.fecha = fecha;
-    if (servicio) filtro.nombre = new RegExp(servicio, "i");
+    if (servicio) filtro.servicio = servicio;
 
-    const clases = await Clase.find(filtro);
+    const clases = await Clase.find(filtro).populate("servicio", "nombre");
     res.status(200).json(clases);
   } catch (error) {
     res.status(500).json({ mensaje: "Error al obtener las clases", error: error.message });
@@ -20,7 +20,7 @@ export const obtenerClases = async (req, res) => {
 export const obtenerClasePorId = async (req, res) => {
   try {
     const { id } = req.params;
-    const clase = await Clase.findById(id);
+    const clase = await Clase.findById(id).populate("servicio", "nombre");
 
     if (!clase) {
       return res.status(404).json({ mensaje: "Clase no encontrada" });
@@ -35,10 +35,10 @@ export const obtenerClasePorId = async (req, res) => {
 // 3. CREAR UNA NUEVA CLASE (Admin)
 export const crearClase = async (req, res) => {
   try {
-    const { nombre, profesor, fecha, horario, cupoMaximo } = req.body;
+    const { servicio, profesor, fecha, horario, cupoMaximo } = req.body;
 
     const nuevaClase = new Clase({
-      nombre,
+      servicio,
       profesor,
       fecha,
       horario,
