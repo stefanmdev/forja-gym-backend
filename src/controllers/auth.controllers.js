@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import bcrypt from "bcryptjs";
 import Usuario from "../models/usuario.js";
 import { enviarCodigoVerificacion } from "../utils/correoVerificacion.js";
 
@@ -167,5 +168,41 @@ export const reenviarCodigo = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ mensaje: "Error al reenviar el código de verificación" });
+  }
+};
+
+export const iniciarSesion = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    // Se responde lo mismo si el email no existe y si la contraseña no coincide,
+    // para no revelar qué emails están registrados.
+    const mensajeCredenciales = "El email o la contraseña no son correctos";
+
+    // 1- Buscar al usuario. La contraseña tiene select: false,
+    // así que se pide explícitamente.
+    const usuario = await Usuario.findOne({ email }).select("+password");
+    if (!usuario) {
+      return res.status(401).json({ mensaje: mensajeCredenciales });
+    }
+
+    // 2- Comparar la contraseña con el hash guardado
+    const passwordCorrecta = await bcrypt.compare(password, usuario.password);
+    if (!passwordCorrecta) {
+      return res.status(401).json({ mensaje: mensajeCredenciales });
+    }
+
+    // 3- Comprobar que la cuenta esté verificada. Se hace después de la
+    // contraseña, para que solo el dueño de la cuenta sepa que le falta.
+    if (!usuario.verificado) {
+      return res.status(403).json({ mensaje: "Tenés que verificar tu correo antes de iniciar sesión" });
+    }
+
+    // El modelo quita la contraseña al convertir el usuario a JSON
+    res.status(200).json({ mensaje: "Sesión iniciada correctamente", usuario });
+  } catch (error) {
+    // Solo el mensaje del error: nunca el body, la contraseña ni el token
+    console.error("Error al iniciar sesión:", error.message);
+    res.status(500).json({ mensaje: "Error al iniciar sesión" });
   }
 };
