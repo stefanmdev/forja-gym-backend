@@ -81,3 +81,8 @@ export const validacionVerificar = [
     .withMessage("El código debe tener 6 dígitos"),
   resultadoValidacion,
 ];
+
+export const validacionReenviar = [
+  body("email").isString().withMessage("El email es obligatorio").bail().trim().isEmail().withMessage("El email no tiene un formato válido").toLowerCase(),
+  resultadoValidacion,
+];

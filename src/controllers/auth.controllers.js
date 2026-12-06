@@ -109,3 +109,50 @@ export const verificarCorreo = async (req, res) => {
     res.status(500).json({ mensaje: "Error al verificar el correo" });
   }
 };
+
+export const reenviarCodigo = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    // Se responde lo mismo si el email no existe y si el código se envió,
+    // para no revelar qué emails están registrados.
+    const mensajeEnviado = `Si el email está registrado y no fue verificado, te enviamos un código nuevo que vence en ${MINUTOS_CODIGO} minutos.`;
+
+    // 1- Buscar al usuario
+    const usuario = await Usuario.findOne({ email });
+    if (!usuario) {
+      return res.status(200).json({ mensaje: mensajeEnviado });
+    }
+
+    // 2- Comprobar que la cuenta todavía no esté verificada
+    if (usuario.verificado) {
+      return res.status(400).json({ mensaje: "Esta cuenta ya fue verificada. Ya podés iniciar sesión" });
+    }
+
+    // 3- Guardar un código nuevo. Reemplaza al anterior, que deja de servir.
+    const codigo = generarCodigo();
+    await Usuario.findByIdAndUpdate(usuario._id, {
+      codigoVerificacion: codigo,
+      codigoVence: new Date(Date.now() + MINUTOS_CODIGO * 60 * 1000),
+      codigoEnviadoEn: new Date(),
+    });
+
+    // 4- Enviar el código por correo. En el log nunca se muestra el código.
+    try {
+      await enviarCodigoVerificacion({
+        nombre: usuario.nombre,
+        email: usuario.email,
+        codigo,
+        minutos: MINUTOS_CODIGO,
+      });
+    } catch (error) {
+      console.error("No se pudo enviar el código de verificación:", error.message);
+      return res.status(500).json({ mensaje: "No pudimos enviar el código. Intentá de nuevo en un minuto" });
+    }
+
+    res.status(200).json({ mensaje: mensajeEnviado });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: "Error al reenviar el código de verificación" });
+  }
+};
