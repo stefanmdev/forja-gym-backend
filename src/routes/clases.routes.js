@@ -5,8 +5,6 @@ import {
   crearClase,
   actualizarClase,
   eliminarClase,
-  reservarClase,
-  cancelarReserva,
 } from "../controllers/clases.controller.js";
 
 const router = Router();
@@ -19,9 +17,5 @@ router.get("/:id", obtenerClasePorId);
 router.post("/", crearClase);
 router.put("/:id", actualizarClase);
 router.delete("/:id", eliminarClase);
-
-// Rutas de reservas de usuarios
-router.post("/:id/reservar", reservarClase);
-router.post("/:id/cancelar", cancelarReserva);
 
 export default router;
