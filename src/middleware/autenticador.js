@@ -35,3 +35,13 @@ export const autenticador = async (req, res, next) => {
     res.status(500).json({ mensaje: "Error al comprobar la sesión" });
   }
 };
+
+// Permite seguir solo a los administradores. Va siempre después de autenticador,
+// que ya dejó al usuario (con su rol actual) en req.usuario.
+// 403: el usuario inició sesión, pero no tiene permiso.
+export const esAdmin = (req, res, next) => {
+  if (req.usuario.rol !== "admin") {
+    return res.status(403).json({ mensaje: "No tenés permisos para realizar esta acción" });
+  }
+  next();
+};
