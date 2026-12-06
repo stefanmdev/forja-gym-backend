@@ -4,6 +4,8 @@ import { enviarCodigoVerificacion } from "../utils/correoVerificacion.js";
 
 // Minutos de validez del código de verificación
 const MINUTOS_CODIGO = 15;
+// Segundos que hay que esperar entre un envío del código y el siguiente
+const SEGUNDOS_ENTRE_ENVIOS = 60;
 
 // Genera un código de 6 dígitos con una función segura de Node.js.
 // randomInt no incluye el máximo: devuelve un número de 100000 a 999999.
@@ -118,8 +120,9 @@ export const reenviarCodigo = async (req, res) => {
     // para no revelar qué emails están registrados.
     const mensajeEnviado = `Si el email está registrado y no fue verificado, te enviamos un código nuevo que vence en ${MINUTOS_CODIGO} minutos.`;
 
-    // 1- Buscar al usuario
-    const usuario = await Usuario.findOne({ email });
+    // 1- Buscar al usuario. La fecha del último envío tiene select: false,
+    // así que se pide explícitamente.
+    const usuario = await Usuario.findOne({ email }).select("+codigoEnviadoEn");
     if (!usuario) {
       return res.status(200).json({ mensaje: mensajeEnviado });
     }
@@ -129,7 +132,17 @@ export const reenviarCodigo = async (req, res) => {
       return res.status(400).json({ mensaje: "Esta cuenta ya fue verificada. Ya podés iniciar sesión" });
     }
 
-    // 3- Guardar un código nuevo. Reemplaza al anterior, que deja de servir.
+    // 3- Comprobar que pasaron 60 segundos desde el último envío.
+    // Los usuarios anteriores a la verificación no tienen fecha de envío.
+    if (usuario.codigoEnviadoEn) {
+      const segundosDesdeEnvio = (Date.now() - usuario.codigoEnviadoEn.getTime()) / 1000;
+      if (segundosDesdeEnvio < SEGUNDOS_ENTRE_ENVIOS) {
+        const segundosRestantes = Math.ceil(SEGUNDOS_ENTRE_ENVIOS - segundosDesdeEnvio);
+        return res.status(429).json({ mensaje: `Esperá ${segundosRestantes} segundos antes de pedir otro código` });
+      }
+    }
+
+    // 4- Guardar un código nuevo. Reemplaza al anterior, que deja de servir.
     const codigo = generarCodigo();
     await Usuario.findByIdAndUpdate(usuario._id, {
       codigoVerificacion: codigo,
@@ -137,7 +150,7 @@ export const reenviarCodigo = async (req, res) => {
       codigoEnviadoEn: new Date(),
     });
 
-    // 4- Enviar el código por correo. En el log nunca se muestra el código.
+    // 5- Enviar el código por correo. En el log nunca se muestra el código.
     try {
       await enviarCodigoVerificacion({
         nombre: usuario.nombre,
