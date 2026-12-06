@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import Usuario from "../models/usuario.js";
 import { enviarCodigoVerificacion } from "../utils/correoVerificacion.js";
 
@@ -7,6 +8,13 @@ import { enviarCodigoVerificacion } from "../utils/correoVerificacion.js";
 const MINUTOS_CODIGO = 15;
 // Segundos que hay que esperar entre un envío del código y el siguiente
 const SEGUNDOS_ENTRE_ENVIOS = 60;
+
+// Opciones de la cookie de sesión. El cierre de sesión las reutiliza para borrarla.
+const opcionesCookie = {
+  httpOnly: true, // el JavaScript del navegador no la puede leer
+  secure: process.env.NODE_ENV === "production", // en producción, solo viaja por HTTPS
+  sameSite: "lax", // con el proxy de Netlify, el frontend y la API son del mismo sitio
+};
 
 // Genera un código de 6 dígitos con una función segura de Node.js.
 // randomInt no incluye el máximo: devuelve un número de 100000 a 999999.
@@ -197,6 +205,16 @@ export const iniciarSesion = async (req, res) => {
     if (!usuario.verificado) {
       return res.status(403).json({ mensaje: "Tenés que verificar tu correo antes de iniciar sesión" });
     }
+
+    // 4- Generar el token. Lleva solo el id: el rol y los demás datos
+    // se buscan en la base cada vez que se use la sesión.
+    const token = jwt.sign({ id: usuario._id }, process.env.JWT_SECRET, { expiresIn: "1h" });
+
+    // 5- Guardar el token en una cookie httpOnly. No viaja en el body.
+    res.cookie("token", token, {
+      ...opcionesCookie,
+      maxAge: 60 * 60 * 1000, // 1 hora en milisegundos, igual que el token
+    });
 
     // El modelo quita la contraseña al convertir el usuario a JSON
     res.status(200).json({ mensaje: "Sesión iniciada correctamente", usuario });
