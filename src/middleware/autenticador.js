@@ -1,0 +1,37 @@
+import jwt from "jsonwebtoken";
+import Usuario from "../models/usuario.js";
+
+// Comprueba que la solicitud tenga una sesión válida y deja al usuario en req.usuario.
+// 401: no hay sesión, o la sesión no es válida (token vencido o alterado, usuario
+// borrado o sin verificar). El frontend tiene que mandar al usuario al login.
+export const autenticador = async (req, res, next) => {
+  try {
+    // 1- Leer el token de la cookie httpOnly que se guardó al iniciar sesión
+    const { token } = req.cookies;
+    if (!token) {
+      return res.status(401).json({ mensaje: "Tenés que iniciar sesión" });
+    }
+
+    // 2- Verificar la firma y el vencimiento (1 hora). El token solo trae el id.
+    const { id } = jwt.verify(token, process.env.JWT_SECRET);
+
+    // 3- Buscar al usuario en la base: así el rol y el estado son siempre los actuales.
+    // La contraseña y los datos del código no se traen (select: false).
+    const usuario = await Usuario.findById(id);
+    if (!usuario || !usuario.verificado) {
+      return res.status(401).json({ mensaje: "Tu sesión no es válida. Iniciá sesión de nuevo" });
+    }
+
+    // 4- Dejar al usuario disponible para los siguientes middlewares y controladores
+    req.usuario = usuario;
+    next();
+  } catch (error) {
+    // jwt.verify falla si el token venció, fue alterado o se firmó con otra clave
+    if (error instanceof jwt.JsonWebTokenError) {
+      return res.status(401).json({ mensaje: "Tu sesión venció o no es válida. Iniciá sesión de nuevo" });
+    }
+    // Solo el mensaje del error: nunca el token
+    console.error("Error al comprobar la sesión:", error.message);
+    res.status(500).json({ mensaje: "Error al comprobar la sesión" });
+  }
+};
