@@ -1,0 +1,129 @@
+import Clase from "../models/clase.js";
+
+export const crearClase = async (req, res) => {
+  try {
+    // Solo se toman los campos permitidos: inscriptos nunca llega desde el body
+    const { servicio, profesor, fecha, horario, cupoMaximo } = req.body;
+
+    const nuevaClase = await Clase.create({
+      servicio,
+      profesor,
+      fecha,
+      horario,
+      cupoMaximo,
+    });
+    await nuevaClase.populate("servicio", "nombre");
+
+    res.status(201).json({
+      mensaje: "Clase creada correctamente",
+      clase: nuevaClase,
+    });
+  } catch (error) {
+    console.error(error);
+    res
+      .status(500)
+      .json({ mensaje: "Ocurrió un error al intentar crear la clase" });
+  }
+};
+
+export const listarClases = async (req, res) => {
+  try {
+    const clases = await Clase.find()
+      .populate("servicio", "nombre")
+      .sort({ fecha: 1, horario: 1 });
+
+    res.status(200).json(clases);
+  } catch (error) {
+    console.error(error);
+    res
+      .status(500)
+      .json({ mensaje: "Ocurrió un error al intentar listar las clases" });
+  }
+};
+
+export const claseBuscada = async (req, res) => {
+  try {
+    const clase = await Clase.findById(req.params.id).populate(
+      "servicio",
+      "nombre",
+    );
+    if (!clase) {
+      return res.status(404).json({ mensaje: "Clase no encontrada" });
+    }
+    res.status(200).json(clase);
+  } catch (error) {
+    console.error(error);
+    res
+      .status(500)
+      .json({ mensaje: "Ocurrió un error al intentar buscar la clase" });
+  }
+};
+
+export const editarClase = async (req, res) => {
+  try {
+    const { servicio, profesor, fecha, horario, cupoMaximo } = req.body;
+
+    const claseActual = await Clase.findById(req.params.id);
+    if (!claseActual) {
+      return res.status(404).json({ mensaje: "La clase no fue encontrada" });
+    }
+
+    // El cupo no puede quedar por debajo de las reservas que ya existen
+    const cantidadInscriptos = claseActual.inscriptos.length;
+    if (cupoMaximo < cantidadInscriptos) {
+      return res.status(409).json({
+        mensaje: `El cupo máximo no puede ser menor que la cantidad de inscriptos (${cantidadInscriptos})`,
+      });
+    }
+
+    const claseEditada = await Clase.findByIdAndUpdate(
+      req.params.id,
+      { servicio, profesor, fecha, horario, cupoMaximo },
+      { returnDocument: "after", runValidators: true },
+    ).populate("servicio", "nombre");
+
+    if (!claseEditada) {
+      return res.status(404).json({ mensaje: "La clase no fue encontrada" });
+    }
+
+    res.status(200).json({
+      mensaje: "Clase actualizada correctamente",
+      clase: claseEditada,
+    });
+  } catch (error) {
+    console.error(error);
+    res
+      .status(500)
+      .json({ mensaje: "Ocurrió un error al intentar editar la clase" });
+  }
+};
+
+export const borrarClase = async (req, res) => {
+  try {
+    // Borra la clase solo si no tiene inscriptos, en una única operación
+    const claseBorrada = await Clase.findOneAndDelete({
+      _id: req.params.id,
+      inscriptos: { $size: 0 },
+    });
+
+    if (!claseBorrada) {
+      const claseExistente = await Clase.exists({ _id: req.params.id });
+      if (!claseExistente) {
+        return res
+          .status(404)
+          .json({ mensaje: "No se encontró la clase para eliminar" });
+      }
+      return res.status(409).json({
+        mensaje:
+          "No se puede eliminar una clase con usuarios inscriptos. Primero tienen que cancelar sus reservas",
+      });
+    }
+
+    res.status(200).json({ mensaje: "La clase fue eliminada correctamente" });
+  } catch (error) {
+    console.error(error);
+    res
+      .status(500)
+      .json({ mensaje: "Ocurrió un error al intentar eliminar la clase" });
+  }
+};
