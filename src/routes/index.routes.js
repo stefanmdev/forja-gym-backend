@@ -4,7 +4,6 @@ import clasesRouter from "./clases.routes.js";
 import productosRouter from "./productos.routes.js";
 import serviciosRouter from "./servicios.routes.js";
 
-
 const router = Router();
 
 // Ruta de comprobación: http://localhost:3000/api
