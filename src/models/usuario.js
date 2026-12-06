@@ -83,13 +83,6 @@ const usuarioSchema = new Schema(
       type: Date,
       select: false,
     },
-    // Intentos incorrectos con el código actual (máximo 5).
-    // Vuelve a 0 cuando se genera un código nuevo o se verifica la cuenta.
-    intentosVerificacion: {
-      type: Number,
-      default: 0,
-      select: false,
-    },
   },
   {
     timestamps: true,
@@ -102,7 +95,6 @@ const usuarioSchema = new Schema(
         delete usuario.codigoVerificacion;
         delete usuario.codigoVence;
         delete usuario.codigoEnviadoEn;
-        delete usuario.intentosVerificacion;
         return usuario;
       },
     },
