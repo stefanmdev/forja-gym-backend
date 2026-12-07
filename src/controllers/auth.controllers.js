@@ -231,3 +231,11 @@ export const obtenerPerfil = (req, res) => {
   // El modelo quita la contraseña y los datos del código al convertir a JSON
   res.status(200).json({ usuario: req.usuario });
 };
+
+// Cierra la sesión borrando la cookie del token. Se usan las mismas opciones
+// que al crearla: si no coinciden, el navegador no la borra.
+// Responde 200 aunque no haya sesión, así el frontend siempre puede limpiar su estado.
+export const cerrarSesion = (req, res) => {
+  res.clearCookie("token", opcionesCookie);
+  res.status(200).json({ mensaje: "Sesión cerrada correctamente" });
+};
