@@ -3,6 +3,7 @@ import authRouter from "./auth.routes.js";
 import clasesRouter from "./clases.routes.js";
 import productosRouter from "./productos.routes.js";
 import serviciosRouter from "./servicios.routes.js";
+import catalogoRouter from "./catalogo.routes.js";
 
 const router = Router();
 
@@ -19,5 +20,6 @@ router.use("/auth", authRouter);
 router.use("/clases", clasesRouter);
 router.use("/productos", productosRouter);
 router.use("/servicios", serviciosRouter);
+router.use("/catalogo", catalogoRouter);
 
 export default router;
