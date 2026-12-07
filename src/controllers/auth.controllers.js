@@ -224,3 +224,10 @@ export const iniciarSesion = async (req, res) => {
     res.status(500).json({ mensaje: "Error al iniciar sesión" });
   }
 };
+
+// Devuelve el usuario de la sesión. El autenticador ya lo buscó en la base,
+// así que no hace falta otra consulta. El frontend lo usa para recuperar la sesión.
+export const obtenerPerfil = (req, res) => {
+  // El modelo quita la contraseña y los datos del código al convertir a JSON
+  res.status(200).json({ usuario: req.usuario });
+};
