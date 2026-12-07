@@ -1,5 +1,6 @@
 import { Router } from "express";
 import authRouter from "./auth.routes.js";
+import clasesRouter from "./clases.routes.js";
 import productosRouter from "./productos.routes.js";
 import serviciosRouter from "./servicios.routes.js";
 
@@ -14,6 +15,8 @@ router.get("/", (req, res) => {
 // http://localhost:3000/api/auth
 router.use("/auth", authRouter);
 
+// http://localhost:3000/api/clases
+router.use("/clases", clasesRouter);
 router.use("/productos", productosRouter);
 router.use("/servicios", serviciosRouter);
 
