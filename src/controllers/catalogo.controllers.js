@@ -1,14 +1,91 @@
 
-import Producto from "../models/producto.js";
+import Producto, { CATEGORIAS_PRODUCTO } from "../models/producto.js";
 
 // Evita que los caracteres especiales de la búsqueda
 // se interpreten como expresiones regulares.
 const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Comprueba que los parámetros recibidos sean válidos.
+const validarParametrosCatalogo = (query) => {
+  const parametrosPermitidos = [
+    "termino",
+    "categoria",
+    "pagina",
+    "limite",
+    "destacado",
+    "orden",
+  ];
+
+  const desconocidos = Object.keys(query).filter(
+    (parametro) => !parametrosPermitidos.includes(parametro),
+  );
+
+  if (desconocidos.length > 0) {
+    return `Parámetro no permitido: ${desconocidos.join(", ")}`;
+  }
+
+  for (const parametro of parametrosPermitidos) {
+    if (
+      query[parametro] !== undefined &&
+      typeof query[parametro] !== "string"
+    ) {
+      return `El parámetro ${parametro} debe tener un valor válido`;
+    }
+  }
+
+  if (
+    query.pagina !== undefined &&
+    !/^[1-9]\d*$/.test(query.pagina)
+  ) {
+    return "El parámetro pagina debe ser un entero mayor que 0";
+  }
+
+  if (
+    query.limite !== undefined &&
+    (
+      !/^[1-9]\d*$/.test(query.limite) ||
+      Number(query.limite) > 100
+    )
+  ) {
+    return "El parámetro limite debe ser un entero entre 1 y 100";
+  }
+
+  if (
+    query.categoria !== undefined &&
+    !CATEGORIAS_PRODUCTO.includes(query.categoria)
+  ) {
+    return "La categoría indicada no es válida";
+  }
+
+  if (
+    query.destacado !== undefined &&
+    !["true", "false"].includes(query.destacado)
+  ) {
+    return "El parámetro destacado debe ser true o false";
+  }
+
+  if (
+    query.orden !== undefined &&
+    !["precio_asc", "precio_desc", "destacados"].includes(query.orden)
+  ) {
+    return "El ordenamiento indicado no es válido";
+  }
+
+  return null;
+};
+
 // GET /api/catalogo
 // Lista únicamente productos activos.
 export const listarCatalogo = async (req, res) => {
   try {
+    const errorValidacion = validarParametrosCatalogo(req.query);
+
+    if (errorValidacion) {
+      return res.status(400).json({
+        mensaje: errorValidacion,
+      });
+    }
+
     const {
       termino,
       categoria,
@@ -18,15 +95,8 @@ export const listarCatalogo = async (req, res) => {
       orden,
     } = req.query;
 
-    const paginaActual = Math.max(
-      1,
-      Number.parseInt(pagina, 10) || 1,
-    );
-
-    const limiteNum = Math.min(
-      100,
-      Math.max(1, Number.parseInt(limite, 10) || 10),
-    );
+    const paginaActual = Number(pagina);
+    const limiteNum = Number(limite);
 
     const skip = (paginaActual - 1) * limiteNum;
 
@@ -34,7 +104,7 @@ export const listarCatalogo = async (req, res) => {
     const filtro = { activo: true };
 
     // Búsqueda por nombre o categoría.
-    if (typeof termino === "string" && termino.trim()) {
+    if (termino && termino.trim()) {
       const regexTermino = new RegExp(
         escaparRegex(termino.trim()),
         "i",
@@ -47,12 +117,12 @@ export const listarCatalogo = async (req, res) => {
     }
 
     // Filtro por categoría.
-    if (typeof categoria === "string" && categoria.trim()) {
-      filtro.categoria = categoria.trim();
+    if (categoria) {
+      filtro.categoria = categoria;
     }
 
     // Filtro por productos destacados.
-    if (destacado === "true" || destacado === "false") {
+    if (destacado !== undefined) {
       filtro.destacado = destacado === "true";
     }
 
