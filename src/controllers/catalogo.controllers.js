@@ -127,14 +127,14 @@ export const listarCatalogo = async (req, res) => {
     }
 
     // Ordenamiento.
-    let ordenamiento = { createdAt: -1 };
+    let ordenamiento = { createdAt: -1, _id: -1 };
 
     if (orden === "precio_asc") {
-      ordenamiento = { precio: 1, createdAt: -1 };
+      ordenamiento = { precio: 1, createdAt: -1, _id: -1 };
     } else if (orden === "precio_desc") {
-      ordenamiento = { precio: -1, createdAt: -1 };
+      ordenamiento = { precio: -1, createdAt: -1, _id: -1 };
     } else if (orden === "destacados") {
-      ordenamiento = { destacado: -1, createdAt: -1 };
+      ordenamiento = { destacado: -1, createdAt: -1, _id: -1 };
     }
 
     const [productos, cantidadProductos] = await Promise.all([
