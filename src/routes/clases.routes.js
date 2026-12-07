@@ -1,26 +1,22 @@
 import { Router } from "express";
-import {
-  borrarClase,
-  claseBuscada,
-  crearClase,
-  editarClase,
-  listarClases,
-} from "../controllers/clases.controllers.js";
+import { borrarClase, claseBuscada, crearClase, editarClase, listarClases } from "../controllers/clases.controllers.js";
 import { reglasClase, validarID } from "../middleware/validarClase.js";
+import { autenticador, esAdmin } from "../middleware/autenticador.js";
 
 const router = Router();
 
 // http://localhost:3000/api/clases
-// POST, PUT y DELETE son del administrador: se protegen en feat/proteccion-rutas.
+// GET es público. POST, PUT y DELETE son del administrador:
+// primero se comprueba la sesión y el rol, y después los datos.
 router
   .route("/")
   .get(listarClases)
-  .post(reglasClase, crearClase);
+  .post([autenticador, esAdmin, ...reglasClase], crearClase);
 
 router
   .route("/:id")
   .get(validarID, claseBuscada)
-  .put([...validarID, ...reglasClase], editarClase)
-  .delete(validarID, borrarClase);
+  .put([autenticador, esAdmin, ...validarID, ...reglasClase], editarClase)
+  .delete([autenticador, esAdmin, ...validarID], borrarClase);
 
 export default router;
