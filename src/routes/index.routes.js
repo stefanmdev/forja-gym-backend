@@ -1,5 +1,6 @@
 import { Router } from "express";
 import authRouter from "./auth.routes.js";
+import carritoRouter from "./carrito.routes.js";
 import clasesRouter from "./clases.routes.js";
 import productosRouter from "./productos.routes.js";
 import serviciosRouter from "./servicios.routes.js";
@@ -21,5 +22,8 @@ router.use("/clases", clasesRouter);
 router.use("/productos", productosRouter);
 router.use("/servicios", serviciosRouter);
 router.use("/catalogo", catalogoRouter);
+
+// http://localhost:3000/api/carrito
+router.use("/carrito", carritoRouter);
 
 export default router;

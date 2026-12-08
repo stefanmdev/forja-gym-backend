@@ -45,3 +45,28 @@ export const esAdmin = (req, res, next) => {
   }
   next();
 };
+
+// Igual que autenticador, pero la sesión es opcional: lo usan las rutas que
+// también sirven para invitados, como el carrito.
+// Con una sesión válida deja al usuario en req.usuario. Sin sesión, o con un
+// token vencido o alterado, sigue sin usuario (como invitado) en lugar de responder 401.
+export const usuarioOpcional = async (req, res, next) => {
+  try {
+    const { token } = req.cookies;
+    if (token) {
+      const { id } = jwt.verify(token, process.env.JWT_SECRET);
+      const usuario = await Usuario.findById(id);
+      if (usuario?.verificado) {
+        req.usuario = usuario;
+      }
+    }
+    next();
+  } catch (error) {
+    if (error instanceof jwt.JsonWebTokenError) {
+      return next();
+    }
+    // Solo el mensaje del error: nunca el token
+    console.error("Error al comprobar la sesión:", error.message);
+    res.status(500).json({ mensaje: "Error al comprobar la sesión" });
+  }
+};
