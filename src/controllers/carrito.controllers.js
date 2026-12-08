@@ -161,3 +161,21 @@ export const eliminarDelCarrito = async (req, res) => {
     res.status(500).json({ mensaje: "Ocurrió un error al eliminar el producto del carrito" });
   }
 };
+
+// DELETE /api/carrito: quita todos los productos del carrito.
+// Sin carrito no hay nada que vaciar: responde { items: [] } sin crear uno.
+export const vaciarCarrito = async (req, res) => {
+  try {
+    const carrito = await buscarCarrito(req);
+    if (carrito) {
+      carrito.items = [];
+      await carrito.save();
+      guardarCookieInvitado(res, carrito);
+    }
+
+    res.status(200).json({ items: [] });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: "Ocurrió un error al vaciar el carrito" });
+  }
+};
