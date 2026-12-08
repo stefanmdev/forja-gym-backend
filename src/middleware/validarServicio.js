@@ -22,16 +22,7 @@ export const reglasServicio = [
     .bail()
     .isLength({ min: 10, max: 500 })
     .withMessage("La descripción debe tener entre 10 y 500 caracteres"),
-  body("imagen")
-    .isString()
-    .withMessage("La imagen del servicio es obligatoria")
-    .bail()
-    .trim()
-    .notEmpty()
-    .withMessage("La imagen del servicio es obligatoria")
-    .bail()
-    .isURL({ protocols: ["https"], require_protocol: true })
-    .withMessage("La imagen debe ser una URL válida"),
+  // La imagen llega opcionalmente como archivo en req.file (Multer) y se sube a Cloudinary
   body("visibleEnHome")
     .optional()
     .isBoolean()

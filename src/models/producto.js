@@ -50,9 +50,11 @@ const productoSchema = new Schema(
         message: "La categoría no es válida",
       },
     },
+    // URL de Cloudinary; si queda vacía, el frontend muestra el placeholder por defecto
     imagen: {
       type: String,
-      required: [true, "La URL de la imagen es obligatoria"],
+      required: false,
+      default: "",
       trim: true,
     },
     destacado: {
