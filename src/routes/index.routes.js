@@ -5,6 +5,7 @@ import clasesRouter from "./clases.routes.js";
 import productosRouter from "./productos.routes.js";
 import serviciosRouter from "./servicios.routes.js";
 import catalogoRouter from "./catalogo.routes.js";
+import reservasRouter from "./reservas.routes.js";
 
 const router = Router();
 
@@ -25,5 +26,8 @@ router.use("/catalogo", catalogoRouter);
 
 // http://localhost:3000/api/carrito
 router.use("/carrito", carritoRouter);
+
+// http://localhost:3000/api/reservas
+router.use("/reservas", reservasRouter);
 
 export default router;

@@ -1,0 +1,13 @@
+import { Router } from "express";
+import { reservarClase } from "../controllers/reservas.controllers.js";
+import { validarID } from "../middleware/validarClase.js";
+import { autenticador } from "../middleware/autenticador.js";
+
+const router = Router();
+
+// http://localhost:3000/api/reservas
+// Todas las rutas necesitan sesión: primero se comprueba la sesión
+// y después el ID de la clase.
+router.route("/:id").post([autenticador, ...validarID], reservarClase);
+
+export default router;
