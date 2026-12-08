@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { agregarAlCarrito, obtenerCarrito, restarDelCarrito } from "../controllers/carrito.controllers.js";
+import { agregarAlCarrito, eliminarDelCarrito, obtenerCarrito, restarDelCarrito } from "../controllers/carrito.controllers.js";
 import { validarAgregar, validarProductoId } from "../middleware/validarCarrito.js";
 import { usuarioOpcional } from "../middleware/autenticador.js";
 
@@ -11,6 +11,8 @@ router
   .route("/")
   .get(usuarioOpcional, obtenerCarrito)
   .post([usuarioOpcional, ...validarAgregar], agregarAlCarrito);
+
+router.route("/:productoId").delete([usuarioOpcional, ...validarProductoId], eliminarDelCarrito);
 
 router.route("/:productoId/restar").patch([usuarioOpcional, ...validarProductoId], restarDelCarrito);
 

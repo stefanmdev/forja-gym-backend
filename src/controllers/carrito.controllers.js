@@ -137,3 +137,27 @@ export const restarDelCarrito = async (req, res) => {
     res.status(500).json({ mensaje: "Ocurrió un error al restar el producto del carrito" });
   }
 };
+
+// DELETE /api/carrito/:productoId: quita el producto del carrito, sin importar su cantidad.
+export const eliminarDelCarrito = async (req, res) => {
+  try {
+    const { productoId } = req.params;
+
+    // 1- El producto tiene que estar en el carrito (sin carrito, tampoco está)
+    const carrito = await buscarCarrito(req);
+    const item = carrito?.items.find((item) => item.producto.equals(productoId));
+    if (!item) {
+      return res.status(404).json({ mensaje: "El producto no está en el carrito" });
+    }
+
+    // 2- Quitar el producto, guardar el carrito y renovar la cookie del invitado
+    carrito.items = carrito.items.filter((otroItem) => otroItem !== item);
+    await carrito.save();
+    guardarCookieInvitado(res, carrito);
+
+    res.status(200).json({ items: await itemsDelCarrito(carrito) });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: "Ocurrió un error al eliminar el producto del carrito" });
+  }
+};
