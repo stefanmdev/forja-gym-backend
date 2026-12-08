@@ -57,6 +57,19 @@ const guardarCookieInvitado = (res, carrito) => {
   }
 };
 
+// GET /api/carrito: devuelve el carrito con los precios y el stock actuales.
+// Un GET no modifica nada: no crea carritos, no guarda y no renueva la cookie.
+// Si no hay carrito (o la cookie del invitado no corresponde a ninguno), responde { items: [] }.
+export const obtenerCarrito = async (req, res) => {
+  try {
+    const carrito = await buscarCarrito(req);
+    res.status(200).json({ items: await itemsDelCarrito(carrito) });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: "Ocurrió un error al obtener el carrito" });
+  }
+};
+
 export const agregarAlCarrito = async (req, res) => {
   try {
     const { producto: idProducto, cantidad = 1 } = req.body;
