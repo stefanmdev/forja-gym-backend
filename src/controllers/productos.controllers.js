@@ -1,4 +1,6 @@
 import Producto, { CATEGORIAS_PRODUCTO } from "../models/producto.js";
+import { subirImagen } from "../utils/subirImagen.js";
+import { parsearBooleano, parsearNumero } from "../utils/parsearCampos.js";
 
 const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -20,10 +22,15 @@ export const crearProducto = async (req, res) => {
       precio,
       stock,
       categoria,
-      imagen,
       destacado,
       activo,
     } = req.body;
+
+    // Convertir campos numéricos y booleanos que llegan como string desde FormData
+    const precioParseado = parsearNumero(precio);
+    const stockParseado = parsearNumero(stock);
+    const destacadoParseado = parsearBooleano(destacado);
+    const activoParseado = parsearBooleano(activo);
 
     const productoExistente = await buscarProductoPorNombre(nombre);
     if (productoExistente) {
@@ -32,15 +39,22 @@ export const crearProducto = async (req, res) => {
         .json({ mensaje: "Ya existe un producto con ese nombre" });
     }
 
+    // Si se adjuntó una imagen, se sube a Cloudinary; si no, queda "" para el placeholder
+    let urlImagen = "";
+    if (req.file) {
+      const resultado = await subirImagen(req.file.buffer, "forja-gym/productos");
+      urlImagen = resultado.secure_url;
+    }
+
     const nuevoProducto = await Producto.create({
       nombre,
       descripcion,
-      precio,
-      ...(stock !== undefined ? { stock } : {}),
+      precio: precioParseado,
+      ...(stockParseado !== undefined ? { stock: stockParseado } : {}),
       categoria,
-      imagen,
-      ...(destacado !== undefined ? { destacado } : {}),
-      ...(activo !== undefined ? { activo } : {}),
+      imagen: urlImagen,
+      ...(destacadoParseado !== undefined ? { destacado: destacadoParseado } : {}),
+      ...(activoParseado !== undefined ? { activo: activoParseado } : {}),
     });
 
     res.status(201).json({
@@ -132,10 +146,15 @@ export const editarProducto = async (req, res) => {
       precio,
       stock,
       categoria,
-      imagen,
       destacado,
       activo,
     } = req.body;
+
+    // Convertir campos numéricos y booleanos que llegan como string desde FormData
+    const precioParseado = parsearNumero(precio);
+    const stockParseado = parsearNumero(stock);
+    const destacadoParseado = parsearBooleano(destacado);
+    const activoParseado = parsearBooleano(activo);
 
     const productoActual = await Producto.findById(req.params.id);
     if (!productoActual) {
@@ -149,15 +168,22 @@ export const editarProducto = async (req, res) => {
         .json({ mensaje: "Ya existe otro producto con ese nombre" });
     }
 
+    // Si llega un archivo nuevo se sube a Cloudinary; si no, se conserva la imagen actual
+    let urlImagen = productoActual.imagen || "";
+    if (req.file) {
+      const resultado = await subirImagen(req.file.buffer, "forja-gym/productos");
+      urlImagen = resultado.secure_url;
+    }
+
     const datosActualizados = {
       nombre,
       descripcion,
-      precio,
-      ...(stock !== undefined ? { stock } : {}),
+      precio: precioParseado,
+      ...(stockParseado !== undefined ? { stock: stockParseado } : {}),
       categoria,
-      imagen,
-      ...(destacado !== undefined ? { destacado } : {}),
-      ...(activo !== undefined ? { activo } : {}),
+      imagen: urlImagen,
+      ...(destacadoParseado !== undefined ? { destacado: destacadoParseado } : {}),
+      ...(activoParseado !== undefined ? { activo: activoParseado } : {}),
     };
 
     const productoEditado = await Producto.findByIdAndUpdate(

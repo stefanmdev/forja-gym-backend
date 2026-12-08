@@ -1,4 +1,6 @@
 import Servicio from "../models/servicio.js";
+import { subirImagen } from "../utils/subirImagen.js";
+import { parsearBooleano } from "../utils/parsearCampos.js";
 
 const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -14,7 +16,8 @@ const buscarServicioPorNombre = (nombre, idExcluido = null) => {
 
 export const crearServicio = async (req, res) => {
   try {
-    const { nombre, descripcion, imagen, visibleEnHome } = req.body;
+    const { nombre, descripcion, visibleEnHome } = req.body;
+    const visibleEnHomeParseado = parsearBooleano(visibleEnHome);
 
     const servicioExistente = await buscarServicioPorNombre(nombre);
     if (servicioExistente) {
@@ -23,11 +26,20 @@ export const crearServicio = async (req, res) => {
         .json({ mensaje: "Ya existe un servicio con ese nombre" });
     }
 
+    // Si se adjuntó una imagen, se sube a Cloudinary; si no, queda "" para el placeholder
+    let urlImagen = "";
+    if (req.file) {
+      const resultado = await subirImagen(req.file.buffer, "forja-gym/servicios");
+      urlImagen = resultado.secure_url;
+    }
+
     const nuevoServicio = await Servicio.create({
       nombre,
       descripcion,
-      imagen,
-      ...(visibleEnHome !== undefined ? { visibleEnHome } : {}),
+      imagen: urlImagen,
+      ...(visibleEnHomeParseado !== undefined
+        ? { visibleEnHome: visibleEnHomeParseado }
+        : {}),
     });
 
     res.status(201).json({
@@ -119,7 +131,8 @@ export const borrarServicio = async (req, res) => {
 
 export const editarServicio = async (req, res) => {
   try {
-    const { nombre, descripcion, imagen, visibleEnHome } = req.body;
+    const { nombre, descripcion, visibleEnHome } = req.body;
+    const visibleEnHomeParseado = parsearBooleano(visibleEnHome);
 
     const servicioActual = await Servicio.findById(req.params.id);
     if (!servicioActual) {
@@ -133,11 +146,20 @@ export const editarServicio = async (req, res) => {
         .json({ mensaje: "Ya existe otro servicio con ese nombre" });
     }
 
+    // Si llega un archivo nuevo se sube a Cloudinary; si no, se conserva la imagen actual
+    let urlImagen = servicioActual.imagen || "";
+    if (req.file) {
+      const resultado = await subirImagen(req.file.buffer, "forja-gym/servicios");
+      urlImagen = resultado.secure_url;
+    }
+
     const datosActualizados = {
       nombre,
       descripcion,
-      imagen,
-      ...(visibleEnHome !== undefined ? { visibleEnHome } : {}),
+      imagen: urlImagen,
+      ...(visibleEnHomeParseado !== undefined
+        ? { visibleEnHome: visibleEnHomeParseado }
+        : {}),
     };
 
     const servicioEditado = await Servicio.findByIdAndUpdate(

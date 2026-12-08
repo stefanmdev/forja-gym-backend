@@ -50,16 +50,7 @@ export const reglasProducto = [
     .trim()
     .isIn(CATEGORIAS_PRODUCTO)
     .withMessage("La categoría debe ser Suplementos, Equipamiento o Accesorios"),
-  body("imagen")
-    .isString()
-    .withMessage("La imagen del producto es obligatoria")
-    .bail()
-    .trim()
-    .notEmpty()
-    .withMessage("La imagen del producto es obligatoria")
-    .bail()
-    .isURL({ protocols: ["https"], require_protocol: true })
-    .withMessage("La imagen debe ser una URL válida"),
+  // La imagen llega opcionalmente como archivo en req.file (Multer) y se sube a Cloudinary
   body("destacado")
     .optional()
     .not()

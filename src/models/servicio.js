@@ -17,9 +17,11 @@ const servicioSchema = new Schema(
       minlength: [10, "La descripción debe tener al menos 10 caracteres"],
       maxlength: [500, "La descripción no puede superar los 500 caracteres"],
     },
+    // URL de Cloudinary; si queda vacía, el frontend muestra el placeholder por defecto
     imagen: {
       type: String,
-      required: [true, "La URL de la imagen es obligatoria"],
+      required: false,
+      default: "",
       trim: true,
     },
     visibleEnHome: {
