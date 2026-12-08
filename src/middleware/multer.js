@@ -35,6 +35,11 @@ export const manejarErroresMulter = (error, _req, res, next) => {
         .status(400)
         .json({ mensaje: "La imagen no puede superar los 2 MB" });
     }
+    if (error.code === "LIMIT_FILE_COUNT") {
+      return res
+        .status(400)
+        .json({ mensaje: "Solo se permite subir una imagen a la vez" });
+    }
     if (error.code === "LIMIT_UNEXPECTED_FILE") {
       return res.status(400).json({
         mensaje: "Solo se permite enviar una imagen bajo el campo 'imagen'",
