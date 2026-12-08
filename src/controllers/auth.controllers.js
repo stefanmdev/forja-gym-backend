@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import Usuario from "../models/usuario.js";
 import { opcionesCookie } from "../utils/cookies.js";
 import { enviarCodigoVerificacion } from "../utils/correoVerificacion.js";
+import { unirCarritoInvitado } from "../utils/unirCarrito.js";
 
 // Minutos de validez del código de verificación
 const MINUTOS_CODIGO = 15;
@@ -209,6 +210,19 @@ export const iniciarSesion = async (req, res) => {
       ...opcionesCookie,
       maxAge: 60 * 60 * 1000, // 1 hora en milisegundos, igual que el token
     });
+
+    // 6- Si el navegador tenía un carrito de invitado, se une al del usuario.
+    // La cookie se borra solo si la unión terminó bien. Si falla, la sesión
+    // se inicia igual y el carrito del invitado queda guardado como estaba.
+    const { carritoInvitado } = req.cookies;
+    if (typeof carritoInvitado === "string" && carritoInvitado) {
+      try {
+        await unirCarritoInvitado(carritoInvitado, usuario._id);
+        res.clearCookie("carritoInvitado", opcionesCookie);
+      } catch (error) {
+        console.error("Error al unir el carrito del invitado:", error.message);
+      }
+    }
 
     // El modelo quita la contraseña al convertir el usuario a JSON
     res.status(200).json({ mensaje: "Sesión iniciada correctamente", usuario });
