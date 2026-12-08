@@ -2,19 +2,13 @@ import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import Usuario from "../models/usuario.js";
+import { opcionesCookie } from "../utils/cookies.js";
 import { enviarCodigoVerificacion } from "../utils/correoVerificacion.js";
 
 // Minutos de validez del código de verificación
 const MINUTOS_CODIGO = 15;
 // Segundos que hay que esperar entre un envío del código y el siguiente
 const SEGUNDOS_ENTRE_ENVIOS = 60;
-
-// Opciones de la cookie de sesión. El cierre de sesión las reutiliza para borrarla.
-const opcionesCookie = {
-  httpOnly: true, // el JavaScript del navegador no la puede leer
-  secure: process.env.NODE_ENV === "production", // en producción, solo viaja por HTTPS
-  sameSite: "lax", // con el proxy de Netlify, el frontend y la API son del mismo sitio
-};
 
 // Genera un código de 6 dígitos con una función segura de Node.js.
 // randomInt no incluye el máximo: devuelve un número de 100000 a 999999.
