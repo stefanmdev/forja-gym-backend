@@ -7,7 +7,9 @@ const regexNombre = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+$/;
 // De 8 a 64 caracteres, con al menos una letra y un número
 const regexPassword = /^(?=.*[A-Za-z])(?=.*\d).{8,64}$/;
 
-export const validacionRegistro = [
+// Reglas de los datos personales del usuario. Las usan el registro y la
+// administración de usuarios, para que los dos validen exactamente lo mismo.
+export const reglasDatosUsuario = [
   body("nombre")
     .isString()
     .withMessage("El nombre es obligatorio")
@@ -58,16 +60,22 @@ export const validacionRegistro = [
       }
       return true;
     }),
-  body("plan").notEmpty().withMessage("El plan es obligatorio").bail().isIn(PLANES).withMessage("El plan seleccionado no es válido"),
-  // La contraseña no se recorta: los espacios forman parte de ella
-  body("password")
-    .isString()
-    .withMessage("La contraseña es obligatoria")
-    .bail()
-    .matches(regexPassword)
-    .withMessage("La contraseña debe tener entre 8 y 64 caracteres, con al menos una letra y un número"),
-  resultadoValidacion,
+  // isString() rechaza un array como ["full"], que isIn() aceptaría elemento por elemento
+  body("plan").isString().withMessage("El plan es obligatorio").bail().notEmpty().withMessage("El plan es obligatorio").bail().isIn(PLANES).withMessage("El plan seleccionado no es válido"),
 ];
+
+// Contraseña nueva (registro y alta desde la administración).
+// No se recorta: los espacios forman parte de ella. hide() evita que el valor
+// enviado aparezca en la respuesta de los errores de validación, como en el login.
+export const reglaPasswordNueva = body("password")
+  .hide()
+  .isString()
+  .withMessage("La contraseña es obligatoria")
+  .bail()
+  .matches(regexPassword)
+  .withMessage("La contraseña debe tener entre 8 y 64 caracteres, con al menos una letra y un número");
+
+export const validacionRegistro = [...reglasDatosUsuario, reglaPasswordNueva, resultadoValidacion];
 
 export const validacionVerificar = [
   body("email").isString().withMessage("El email es obligatorio").bail().trim().isEmail().withMessage("El email no tiene un formato válido").toLowerCase(),
