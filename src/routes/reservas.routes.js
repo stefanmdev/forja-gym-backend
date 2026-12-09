@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { listarMisReservas, reservarClase } from "../controllers/reservas.controllers.js";
+import { cancelarReserva, listarMisReservas, reservarClase } from "../controllers/reservas.controllers.js";
 import { validarID } from "../middleware/validarClase.js";
 import { autenticador } from "../middleware/autenticador.js";
 
@@ -10,6 +10,9 @@ const router = Router();
 // y después el ID de la clase.
 router.route("/").get(autenticador, listarMisReservas);
 
-router.route("/:id").post([autenticador, ...validarID], reservarClase);
+router
+  .route("/:id")
+  .post([autenticador, ...validarID], reservarClase)
+  .delete([autenticador, ...validarID], cancelarReserva);
 
 export default router;

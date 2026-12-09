@@ -71,3 +71,38 @@ export const reservarClase = async (req, res) => {
     res.status(500).json({ mensaje: "Ocurrió un error al intentar reservar la clase" });
   }
 };
+
+// DELETE /api/reservas/:id: cancela la reserva del usuario con sesión,
+// siempre que la clase todavía no haya empezado.
+export const cancelarReserva = async (req, res) => {
+  try {
+    const idUsuario = req.usuario._id;
+
+    // 1- La clase tiene que existir y no haber empezado
+    const clase = await Clase.findById(req.params.id);
+    if (!clase) {
+      return res.status(404).json({ mensaje: "Clase no encontrada" });
+    }
+    if (claseYaEmpezo(clase.fecha, clase.horario)) {
+      return res.status(400).json({
+        mensaje: "No se puede cancelar la reserva de una clase que ya empezó",
+      });
+    }
+
+    // 2- Sacar al usuario en una sola operación, solo si estaba inscripto.
+    // Libera el lugar y nunca toca las reservas de otros usuarios.
+    const claseActualizada = await Clase.findOneAndUpdate({ _id: clase._id, inscriptos: idUsuario }, { $pull: { inscriptos: idUsuario } }, { returnDocument: "after" }).populate("servicio", "nombre");
+
+    if (!claseActualizada) {
+      return res.status(404).json({ mensaje: "No tenés una reserva en esta clase" });
+    }
+
+    res.status(200).json({
+      mensaje: "Reserva cancelada correctamente",
+      clase: claseActualizada,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: "Ocurrió un error al intentar cancelar la reserva" });
+  }
+};
