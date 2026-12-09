@@ -1,9 +1,13 @@
 import Producto, { CATEGORIAS_PRODUCTO } from "../models/producto.js";
+import Carrito from "../models/carrito.js";
 import { subirImagen } from "../utils/subirImagen.js";
 import { parsearBooleano, parsearNumero } from "../utils/parsearCampos.js";
 
+// Evita que los caracteres especiales de una búsqueda se interpreten como expresión regular
 const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Busca un producto con el mismo nombre sin distinguir mayúsculas de minúsculas,
+// para que "Proteína" y "proteína" cuenten como repetidos. Al editar se excluye el propio producto.
 const buscarProductoPorNombre = (nombre, idExcluido = null) => {
   const filtro = {
     nombre: { $regex: `^${escaparRegex(nombre.trim())}$`, $options: "i" },
@@ -16,15 +20,7 @@ const buscarProductoPorNombre = (nombre, idExcluido = null) => {
 
 export const crearProducto = async (req, res) => {
   try {
-    const {
-      nombre,
-      descripcion,
-      precio,
-      stock,
-      categoria,
-      destacado,
-      activo,
-    } = req.body;
+    const { nombre, descripcion, precio, stock, categoria, destacado, activo } = req.body;
 
     // Convertir campos numéricos y booleanos que llegan como string desde FormData
     const precioParseado = parsearNumero(precio);
@@ -34,16 +30,21 @@ export const crearProducto = async (req, res) => {
 
     const productoExistente = await buscarProductoPorNombre(nombre);
     if (productoExistente) {
-      return res
-        .status(409)
-        .json({ mensaje: "Ya existe un producto con ese nombre" });
+      return res.status(409).json({ mensaje: "Ya existe un producto con ese nombre" });
     }
 
-    // Si se adjuntó una imagen, se sube a Cloudinary; si no, queda "" para el placeholder
+    // Si se adjuntó una imagen, se sube a Cloudinary; si no, queda "" y el frontend muestra su imagen de respaldo
     let urlImagen = "";
     if (req.file) {
-      const resultado = await subirImagen(req.file.buffer, "forja-gym/productos");
-      urlImagen = resultado.secure_url;
+      // Si Cloudinary falla, no se guarda nada: se responde 502 con un mensaje claro
+      // y, en una edición, el producto conserva su imagen anterior.
+      try {
+        const resultado = await subirImagen(req.file.buffer, "forja-gym/productos");
+        urlImagen = resultado.secure_url;
+      } catch (error) {
+        console.error("Error al subir la imagen del producto a Cloudinary:", error.message);
+        return res.status(502).json({ mensaje: "No se pudo subir la imagen. Intentá de nuevo más tarde" });
+      }
     }
 
     const nuevoProducto = await Producto.create({
@@ -63,14 +64,10 @@ export const crearProducto = async (req, res) => {
     });
   } catch (error) {
     if (error.code === 11000) {
-      return res
-        .status(409)
-        .json({ mensaje: "Ya existe un producto con ese nombre" });
+      return res.status(409).json({ mensaje: "Ya existe un producto con ese nombre" });
     }
     console.error(error);
-    res
-      .status(500)
-      .json({ mensaje: "Ocurrió un error al intentar crear un producto" });
+    res.status(500).json({ mensaje: "Ocurrió un error al intentar crear un producto" });
   }
 };
 
@@ -79,10 +76,7 @@ export const listarProductos = async (req, res) => {
     const { termino, categoria, pagina = "1", limite = "10", destacado, activo } = req.query;
 
     const paginaActual = Math.max(1, Number.parseInt(pagina, 10) || 1);
-    const limiteNum = Math.min(
-      100,
-      Math.max(1, Number.parseInt(limite, 10) || 10),
-    );
+    const limiteNum = Math.min(100, Math.max(1, Number.parseInt(limite, 10) || 10));
     const skip = (paginaActual - 1) * limiteNum;
 
     const filtro = {};
@@ -104,10 +98,7 @@ export const listarProductos = async (req, res) => {
       filtro.$or = [{ nombre: regexTermino }, { categoria: regexTermino }];
     }
 
-    const [productos, cantidadProductos] = await Promise.all([
-      Producto.find(filtro).sort({ createdAt: -1 }).skip(skip).limit(limiteNum),
-      Producto.countDocuments(filtro),
-    ]);
+    const [productos, cantidadProductos] = await Promise.all([Producto.find(filtro).sort({ createdAt: -1 }).skip(skip).limit(limiteNum), Producto.countDocuments(filtro)]);
 
     res.status(200).json({
       productos,
@@ -117,9 +108,7 @@ export const listarProductos = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ mensaje: "Ocurrió un error al intentar listar los productos" });
+    res.status(500).json({ mensaje: "Ocurrió un error al intentar listar los productos" });
   }
 };
 
@@ -132,23 +121,13 @@ export const obtenerProductoPorId = async (req, res) => {
     res.status(200).json(producto);
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ mensaje: "Ocurrió un error al intentar buscar un producto" });
+    res.status(500).json({ mensaje: "Ocurrió un error al intentar buscar un producto" });
   }
 };
 
 export const editarProducto = async (req, res) => {
   try {
-    const {
-      nombre,
-      descripcion,
-      precio,
-      stock,
-      categoria,
-      destacado,
-      activo,
-    } = req.body;
+    const { nombre, descripcion, precio, stock, categoria, destacado, activo } = req.body;
 
     // Convertir campos numéricos y booleanos que llegan como string desde FormData
     const precioParseado = parsearNumero(precio);
@@ -163,16 +142,21 @@ export const editarProducto = async (req, res) => {
 
     const duplicado = await buscarProductoPorNombre(nombre, req.params.id);
     if (duplicado) {
-      return res
-        .status(409)
-        .json({ mensaje: "Ya existe otro producto con ese nombre" });
+      return res.status(409).json({ mensaje: "Ya existe otro producto con ese nombre" });
     }
 
     // Si llega un archivo nuevo se sube a Cloudinary; si no, se conserva la imagen actual
     let urlImagen = productoActual.imagen || "";
     if (req.file) {
-      const resultado = await subirImagen(req.file.buffer, "forja-gym/productos");
-      urlImagen = resultado.secure_url;
+      // Si Cloudinary falla, no se guarda nada: se responde 502 con un mensaje claro
+      // y, en una edición, el producto conserva su imagen anterior.
+      try {
+        const resultado = await subirImagen(req.file.buffer, "forja-gym/productos");
+        urlImagen = resultado.secure_url;
+      } catch (error) {
+        console.error("Error al subir la imagen del producto a Cloudinary:", error.message);
+        return res.status(502).json({ mensaje: "No se pudo subir la imagen. Intentá de nuevo más tarde" });
+      }
     }
 
     const datosActualizados = {
@@ -186,11 +170,7 @@ export const editarProducto = async (req, res) => {
       ...(activoParseado !== undefined ? { activo: activoParseado } : {}),
     };
 
-    const productoEditado = await Producto.findByIdAndUpdate(
-      req.params.id,
-      datosActualizados,
-      { returnDocument: "after", runValidators: true },
-    );
+    const productoEditado = await Producto.findByIdAndUpdate(req.params.id, datosActualizados, { returnDocument: "after", runValidators: true });
 
     res.status(200).json({
       mensaje: "Producto actualizado correctamente",
@@ -198,14 +178,10 @@ export const editarProducto = async (req, res) => {
     });
   } catch (error) {
     if (error.code === 11000) {
-      return res
-        .status(409)
-        .json({ mensaje: "Ya existe otro producto con ese nombre" });
+      return res.status(409).json({ mensaje: "Ya existe otro producto con ese nombre" });
     }
     console.error(error);
-    res
-      .status(500)
-      .json({ mensaje: "Ocurrió un error al intentar editar un producto" });
+    res.status(500).json({ mensaje: "Ocurrió un error al intentar editar un producto" });
   }
 };
 
@@ -213,15 +189,16 @@ export const eliminarProducto = async (req, res) => {
   try {
     const productoEliminado = await Producto.findByIdAndDelete(req.params.id);
     if (!productoEliminado) {
-      return res
-        .status(404)
-        .json({ mensaje: "No se encontró el producto para eliminar" });
+      return res.status(404).json({ mensaje: "No se encontró el producto para eliminar" });
     }
+
+    // Se quita el producto de los carritos que lo tenían, para no dejar referencias huérfanas.
+    // Los pedidos no se tocan: guardan una copia del nombre y del precio de la compra.
+    await Carrito.updateMany({ "items.producto": productoEliminado._id }, { $pull: { items: { producto: productoEliminado._id } } });
+
     res.status(200).json({ mensaje: "El producto fue eliminado correctamente" });
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ mensaje: "Ocurrió un error al intentar eliminar un producto" });
+    res.status(500).json({ mensaje: "Ocurrió un error al intentar eliminar un producto" });
   }
 };

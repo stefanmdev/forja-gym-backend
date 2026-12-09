@@ -25,15 +25,14 @@ export const reglasServicio = [
   // La imagen llega opcionalmente como archivo en req.file (Multer) y se sube a Cloudinary
   body("visibleEnHome")
     .optional()
+    .not()
+    .isArray()
+    .withMessage("El campo visibleEnHome debe ser booleano (true o false)")
+    .bail()
     .isBoolean()
     .withMessage("El campo visibleEnHome debe ser booleano (true o false)")
     .toBoolean(),
   resultadoValidacion,
 ];
 
-export const validarID = [
-  param("id")
-    .isMongoId()
-    .withMessage("El ID enviado no tiene el formato esperado"),
-  resultadoValidacion,
-];
+export const validarID = [param("id").isMongoId().withMessage("El ID enviado no tiene el formato esperado"), resultadoValidacion];

@@ -37,7 +37,8 @@ const claseSchema = new Schema(
         message: "El cupo máximo debe ser un número entero",
       },
     },
-    // Usuarios que reservaron la clase. Se completa desde las reservas (feat/reservas).
+    // Usuarios que reservaron la clase. Solo lo modifican las reservas y la
+    // eliminación de usuarios; nunca llega desde el body.
     inscriptos: [
       {
         type: Schema.Types.ObjectId,

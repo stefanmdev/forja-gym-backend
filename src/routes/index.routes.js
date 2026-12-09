@@ -18,11 +18,10 @@ router.get("/", (req, res) => {
   res.status(200).json({ mensaje: "API de FORJA GYM funcionando" });
 });
 
-// Acá se montan los routers de cada recurso a medida que se desarrollen.
 // http://localhost:3000/api/auth
 router.use("/auth", authRouter);
 
-// http://localhost:3000/api/clases
+// http://localhost:3000/api/clases, /productos, /servicios y /catalogo
 router.use("/clases", clasesRouter);
 router.use("/productos", productosRouter);
 router.use("/servicios", serviciosRouter);
