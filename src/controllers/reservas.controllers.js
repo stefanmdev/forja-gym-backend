@@ -1,5 +1,27 @@
 import Clase from "../models/clase.js";
-import { claseYaEmpezo } from "../utils/fechaClase.js";
+import { claseYaEmpezo, fechaDeHoy } from "../utils/fechaClase.js";
+
+// GET /api/reservas: las clases que reservó el usuario y que todavía no empezaron,
+// ordenadas y con la misma forma que las de GET /api/clases.
+export const listarMisReservas = async (req, res) => {
+  try {
+    // Desde hoy en adelante: las reservas de días anteriores no se traen
+    const clases = await Clase.find({
+      inscriptos: req.usuario._id,
+      fecha: { $gte: fechaDeHoy() },
+    })
+      .populate("servicio", "nombre")
+      .sort({ fecha: 1, horario: 1 });
+
+    // De las de hoy, se quitan las que ya empezaron
+    const reservas = clases.filter((clase) => !claseYaEmpezo(clase.fecha, clase.horario));
+
+    res.status(200).json({ reservas });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: "Ocurrió un error al intentar listar tus reservas" });
+  }
+};
 
 // POST /api/reservas/:id: reserva un lugar en la clase para el usuario con sesión.
 // El plan del usuario no restringe las reservas.
