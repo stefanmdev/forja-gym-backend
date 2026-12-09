@@ -1,73 +1,43 @@
-
 import Producto, { CATEGORIAS_PRODUCTO } from "../models/producto.js";
 
 // Evita que los caracteres especiales de la búsqueda
 // se interpreten como expresiones regulares.
 const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// Comprueba que los parámetros recibidos sean válidos.
+// El catálogo es público: rechaza los parámetros desconocidos o con valores inválidos
+// (400) en lugar de ignorarlos. Devuelve el mensaje de error o null si todo es válido.
 const validarParametrosCatalogo = (query) => {
-  const parametrosPermitidos = [
-    "termino",
-    "categoria",
-    "pagina",
-    "limite",
-    "destacado",
-    "orden",
-  ];
+  const parametrosPermitidos = ["termino", "categoria", "pagina", "limite", "destacado", "orden"];
 
-  const desconocidos = Object.keys(query).filter(
-    (parametro) => !parametrosPermitidos.includes(parametro),
-  );
+  const desconocidos = Object.keys(query).filter((parametro) => !parametrosPermitidos.includes(parametro));
 
   if (desconocidos.length > 0) {
     return `Parámetro no permitido: ${desconocidos.join(", ")}`;
   }
 
   for (const parametro of parametrosPermitidos) {
-    if (
-      query[parametro] !== undefined &&
-      typeof query[parametro] !== "string"
-    ) {
+    if (query[parametro] !== undefined && typeof query[parametro] !== "string") {
       return `El parámetro ${parametro} debe tener un valor válido`;
     }
   }
 
-  if (
-    query.pagina !== undefined &&
-    !/^[1-9]\d*$/.test(query.pagina)
-  ) {
+  if (query.pagina !== undefined && !/^[1-9]\d*$/.test(query.pagina)) {
     return "El parámetro pagina debe ser un entero mayor que 0";
   }
 
-  if (
-    query.limite !== undefined &&
-    (
-      !/^[1-9]\d*$/.test(query.limite) ||
-      Number(query.limite) > 100
-    )
-  ) {
+  if (query.limite !== undefined && (!/^[1-9]\d*$/.test(query.limite) || Number(query.limite) > 100)) {
     return "El parámetro limite debe ser un entero entre 1 y 100";
   }
 
-  if (
-    query.categoria !== undefined &&
-    !CATEGORIAS_PRODUCTO.includes(query.categoria)
-  ) {
+  if (query.categoria !== undefined && !CATEGORIAS_PRODUCTO.includes(query.categoria)) {
     return "La categoría indicada no es válida";
   }
 
-  if (
-    query.destacado !== undefined &&
-    !["true", "false"].includes(query.destacado)
-  ) {
+  if (query.destacado !== undefined && !["true", "false"].includes(query.destacado)) {
     return "El parámetro destacado debe ser true o false";
   }
 
-  if (
-    query.orden !== undefined &&
-    !["precio_asc", "precio_desc", "destacados"].includes(query.orden)
-  ) {
+  if (query.orden !== undefined && !["precio_asc", "precio_desc", "destacados"].includes(query.orden)) {
     return "El ordenamiento indicado no es válido";
   }
 
@@ -86,14 +56,7 @@ export const listarCatalogo = async (req, res) => {
       });
     }
 
-    const {
-      termino,
-      categoria,
-      pagina = "1",
-      limite = "10",
-      destacado,
-      orden,
-    } = req.query;
+    const { termino, categoria, pagina = "1", limite = "10", destacado, orden } = req.query;
 
     const paginaActual = Number(pagina);
     const limiteNum = Number(limite);
@@ -105,28 +68,20 @@ export const listarCatalogo = async (req, res) => {
 
     // Búsqueda por nombre o categoría.
     if (termino && termino.trim()) {
-      const regexTermino = new RegExp(
-        escaparRegex(termino.trim()),
-        "i",
-      );
+      const regexTermino = new RegExp(escaparRegex(termino.trim()), "i");
 
-      filtro.$or = [
-        { nombre: regexTermino },
-        { categoria: regexTermino },
-      ];
+      filtro.$or = [{ nombre: regexTermino }, { categoria: regexTermino }];
     }
 
-    // Filtro por categoría.
     if (categoria) {
       filtro.categoria = categoria;
     }
 
-    // Filtro por productos destacados.
     if (destacado !== undefined) {
       filtro.destacado = destacado === "true";
     }
 
-    // Ordenamiento.
+    // createdAt y _id desempatan: así la paginación no repite ni saltea productos
     let ordenamiento = { createdAt: -1, _id: -1 };
 
     if (orden === "precio_asc") {
@@ -137,14 +92,7 @@ export const listarCatalogo = async (req, res) => {
       ordenamiento = { destacado: -1, createdAt: -1, _id: -1 };
     }
 
-    const [productos, cantidadProductos] = await Promise.all([
-      Producto.find(filtro)
-        .sort(ordenamiento)
-        .skip(skip)
-        .limit(limiteNum),
-
-      Producto.countDocuments(filtro),
-    ]);
+    const [productos, cantidadProductos] = await Promise.all([Producto.find(filtro).sort(ordenamiento).skip(skip).limit(limiteNum), Producto.countDocuments(filtro)]);
 
     return res.status(200).json({
       productos,

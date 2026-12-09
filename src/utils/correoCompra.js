@@ -1,10 +1,7 @@
 import { enviarCorreo, escaparHtml } from "../config/mailer.js";
 
 // Formato de moneda argentina: 54500 -> "$ 54.500,00"
-const formatearPrecio = (monto) =>
-  new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" }).format(
-    monto,
-  );
+const formatearPrecio = (monto) => new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" }).format(monto);
 
 /*
   Envía la confirmación de una compra al cliente.
@@ -18,23 +15,11 @@ const formatearPrecio = (monto) =>
     numeroPedido: "665f1c2b9a...",
     productos: [{ nombre: "Proteína Whey 1 kg", cantidad: 2, precioUnitario: 25000 }],
     total: 50000,
-    entrega: "Retiro en el gimnasio",
+    entrega: "Retiro en recepción",
   }
 */
-export const enviarConfirmacionCompra = async ({
-  nombre,
-  email,
-  numeroPedido,
-  productos,
-  total,
-  entrega,
-}) => {
-  const lineasTexto = productos
-    .map(
-      (producto) =>
-        `- ${producto.nombre} x ${producto.cantidad}: ${formatearPrecio(producto.precioUnitario * producto.cantidad)},`
-    )
-    .join("\n");
+export const enviarConfirmacionCompra = async ({ nombre, email, numeroPedido, productos, total, entrega }) => {
+  const lineasTexto = productos.map((producto) => `- ${producto.nombre} x ${producto.cantidad}: ${formatearPrecio(producto.precioUnitario * producto.cantidad)}`).join("\n");
 
   const filasHtml = productos
     .map(
@@ -96,10 +81,7 @@ Total: ${formatearPrecio(total)}
 Entrega: ${entrega}`,
       });
     } catch (error) {
-      console.error(
-        "No se pudo enviar el aviso de compra al gimnasio:",
-        error.message,
-      );
+      console.error("No se pudo enviar el aviso de compra al gimnasio:", error.message);
     }
   }
 };
