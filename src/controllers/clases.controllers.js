@@ -184,3 +184,25 @@ export const borrarClase = async (req, res) => {
       .json({ mensaje: "Ocurrió un error al intentar eliminar la clase" });
   }
 };
+
+// GET /api/clases/:id/inscriptos (solo administradores).
+// Devuelve únicamente los datos de contacto de los usuarios inscriptos.
+export const listarInscriptos = async (req, res) => {
+  try {
+    const clase = await Clase.findById(req.params.id).populate(
+      "inscriptos",
+      "nombre apellido email telefono",
+    );
+
+    if (!clase) {
+      return res.status(404).json({ mensaje: "Clase no encontrada" });
+    }
+
+    res.status(200).json({ inscriptos: clase.inscriptos });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      mensaje: "Ocurrió un error al intentar listar los inscriptos de la clase",
+    });
+  }
+};
