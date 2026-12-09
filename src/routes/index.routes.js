@@ -7,6 +7,9 @@ import serviciosRouter from "./servicios.routes.js";
 import catalogoRouter from "./catalogo.routes.js";
 import reservasRouter from "./reservas.routes.js";
 import pedidosRouter from "./pedidos.routes.js";
+import usuariosRouter from "./usuarios.routes.js";
+import contactoRouter from "./contacto.routes.js";
+import consultasPlanesRouter from "./consultasPlanes.routes.js";
 
 const router = Router();
 
@@ -33,5 +36,14 @@ router.use("/reservas", reservasRouter);
 
 // http://localhost:3000/api/pedidos
 router.use("/pedidos", pedidosRouter);
+
+// http://localhost:3000/api/usuarios (solo administradores)
+router.use("/usuarios", usuariosRouter);
+
+// http://localhost:3000/api/contacto (pública)
+router.use("/contacto", contactoRouter);
+
+// http://localhost:3000/api/consultas-planes (pública)
+router.use("/consultas-planes", consultasPlanesRouter);
 
 export default router;

@@ -3,6 +3,8 @@ import bcrypt from "bcryptjs";
 
 // Valores posibles del plan. Se exportan para reutilizarlos en las validaciones.
 export const PLANES = ["sin-plan", "solo-musculacion", "solo-clases", "full"];
+// Roles posibles. Se exportan para validarlos en la administración de usuarios.
+export const ROLES = ["usuario", "admin"];
 
 const usuarioSchema = new Schema(
   {
@@ -40,8 +42,8 @@ const usuarioSchema = new Schema(
       default: "sin-plan",
     },
     // Fecha hasta la que el plan está pagado. null = todavía no se pagó.
-    // Un plan está activo solo si esta fecha es futura. Más adelante la
-    // completará la confirmación de pago de Mercado Pago.
+    // Un plan está activo solo si esta fecha es futura. La carga el
+    // administrador cuando el socio paga el plan en el gimnasio.
     planVigenteHasta: {
       type: Date,
       default: null,
@@ -55,7 +57,7 @@ const usuarioSchema = new Schema(
     },
     rol: {
       type: String,
-      enum: ["usuario", "admin"],
+      enum: ROLES,
       default: "usuario",
     },
     // --- Verificación del correo ---
