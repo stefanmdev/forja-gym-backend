@@ -3,7 +3,9 @@ import { InvalidWebhookSignatureError, WebhookSignatureValidator } from "mercado
 import Carrito from "../models/carrito.js";
 import Pedido from "../models/pedido.js";
 import Producto from "../models/producto.js";
+import Usuario from "../models/usuario.js";
 import { ordenesMP } from "../config/mercadopago.js";
+import { enviarConfirmacionCompra } from "../utils/correoCompra.js";
 
 // POST /api/pedidos: crea el pedido con el carrito guardado en la base
 // y la orden de pago en Mercado Pago (Orders API). Responde con el
@@ -186,6 +188,24 @@ const aprobarPedido = async (pedido, datosPago) => {
   return resultado;
 };
 
+// Envía la confirmación de compra al cliente. Si falla, solo se registra el
+// error: el pago ya quedó aprobado y la notificación no se vuelve a procesar.
+const enviarConfirmacion = async (pedido) => {
+  try {
+    const usuario = await Usuario.findById(pedido.usuario);
+    await enviarConfirmacionCompra({
+      nombre: usuario.nombre,
+      email: usuario.email,
+      numeroPedido: pedido._id.toString(),
+      productos: pedido.items,
+      total: pedido.total,
+      entrega: "Retiro en recepción",
+    });
+  } catch (error) {
+    console.error(`No se pudo enviar la confirmación del pedido ${pedido._id}:`, error.message);
+  }
+};
+
 // POST /api/pedidos/webhook: recibe las notificaciones de Mercado Pago.
 // Nunca se confía en el contenido de la notificación: se valida la firma
 // y se consulta la orden directamente a Mercado Pago.
@@ -250,13 +270,21 @@ export const recibirWebhook = async (req, res) => {
     const pago = pagos.find((pago) => pago.status === "processed") ?? pagos[0];
     const datosPago = { orderIdMP: ordenMP.id, paymentId: pago?.id };
 
+    let resultado = null;
     if (estado === "aprobado") {
-      await aprobarPedido(pedido, datosPago);
+      resultado = await aprobarPedido(pedido, datosPago);
     } else {
       await Pedido.updateOne({ _id: pedido._id, estado: "pendiente" }, { estado, ...datosPago });
     }
 
     res.sendStatus(200);
+
+    // 10- Confirmación por correo: solo si esta notificación aprobó el pedido
+    // (así se envía una sola vez) y la transacción ya se confirmó.
+    // Se envía después de responder para no demorar la respuesta a Mercado Pago.
+    if (resultado === "aprobado") {
+      await enviarConfirmacion(pedido);
+    }
   } catch (error) {
     // Firma ausente, mal formada o incorrecta: no viene de Mercado Pago
     if (error instanceof InvalidWebhookSignatureError) {
