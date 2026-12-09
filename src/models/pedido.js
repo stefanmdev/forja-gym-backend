@@ -65,6 +65,15 @@ const pedidoSchema = new Schema(
     paymentId: {
       type: String,
     },
+    // true si el pago se aprobó pero no alcanzó el stock: el gimnasio tiene
+    // que revisar el pedido (reponer el stock o devolver el dinero)
+    requiereRevision: {
+      type: Boolean,
+      default: false,
+    },
+    motivoRevision: {
+      type: String,
+    },
   },
   {
     timestamps: true,
