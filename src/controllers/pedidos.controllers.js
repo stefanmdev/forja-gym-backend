@@ -297,3 +297,20 @@ export const recibirWebhook = async (req, res) => {
     res.status(500).json({ mensaje: "Ocurrió un error al procesar la notificación de pago" });
   }
 };
+
+// GET /api/pedidos/:id: devuelve un pedido del usuario con sesión, para las
+// pantallas de resultado del pago. Solo lee la base: no consulta a Mercado Pago.
+export const obtenerPedido = async (req, res) => {
+  try {
+    // Se busca por id y por usuario: el pedido de otro usuario responde 404,
+    // igual que uno inexistente, para no revelar que existe
+    const pedido = await Pedido.findOne({ _id: req.params.id, usuario: req.usuario._id });
+    if (!pedido) {
+      return res.status(404).json({ mensaje: "Pedido no encontrado" });
+    }
+    res.status(200).json({ pedido });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: "Ocurrió un error al intentar obtener el pedido" });
+  }
+};
